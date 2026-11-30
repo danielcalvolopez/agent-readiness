@@ -718,11 +718,14 @@ source: 7719af2, 1817eba, 2d86a6b; agent-readiness:public/openapi.json, src/app/
 ## 12. `ai-catalog` / `ard` + `apiCatalog` + `linkHeaders` — bonus discovery signals
 
 **Recipe:**
-- **`public/.well-known/ai-catalog.json`** (an ARD manifest — same file
-  satisfies is-agentic's `ai-catalog` and isitagentready's `ard`):
-  `{ specVersion: "1.0", host: { displayName, identifier: "did:web:www.example.com", description, url, contact }, entries: [ { identifier, displayName, type, url, representativeQueries: [...] }, … ] }`
-  — one entry per machine surface (OpenAPI, llms.txt, sitemap), each with
-  `representativeQueries`.
+- **`public/.well-known/ard.json` and `public/.well-known/ai-catalog.json`**
+  with the same `entries` (playbook-generic.md §5a: Ora's `ard-catalog` reads
+  `ard.json`, isitagentready's `ard` and the MCP server-card flow read
+  `ai-catalog.json`). Shape:
+  `{ specVersion: "1.0", host: { displayName, identifier: "did:web:www.example.com", description, url, contact }, entries: [ { identifier: "urn:air:www.example.com:<namespace>:<name>", displayName, type, url, representativeQueries: [...] }, … ] }`
+  — one entry per machine surface (OpenAPI, llms.txt, MCP server card), each
+  with exactly one of `url`/`data`. Generate both from one module (a route
+  handler per path, or a build script) so the entries cannot drift.
 - **`/.well-known/api-catalog`** route handler returning an RFC 9727 linkset:
 
 ```ts
@@ -735,12 +738,12 @@ const CATALOG = { linkset: [{ anchor: `${SITE_URL}/`,
   `linkHeaders`):
 
 ```
-Link: </.well-known/api-catalog>; rel="api-catalog", </openapi.json>; rel="service-desc"; type="application/openapi+json", </llms.txt>; rel="describedby"; type="text/plain"
+Link: </.well-known/api-catalog>; rel="api-catalog", </openapi.json>; rel="service-desc"; type="application/openapi+json", </llms.txt>; rel="describedby"; type="text/plain", </.well-known/ard.json>; rel="ard"
 ```
 
 **Pitfalls:**
 - **ARD requires the manifest to be CORS-readable**:
-  `Access-Control-Allow-Origin: *` on `ai-catalog.json` via
+  `Access-Control-Allow-Origin: *` on `ard.json` and `ai-catalog.json` via
   `next.config.ts headers()` — files served straight from `public/` cannot
   set their own headers.
 - Unit-test `next.config.ts`'s `headers()` function directly (import the
@@ -750,7 +753,7 @@ Link: </.well-known/api-catalog>; rel="api-catalog", </openapi.json>; rel="servi
   (isitagentready, RFC 9727 `/.well-known/api-catalog`) are different
   well-known paths and document shapes — do not conflate them into one file.
 
-**Verification:** `curl -sI /` shows the `Link` header; `curl -sI /.well-known/ai-catalog.json` shows `access-control-allow-origin: *`; both files return 200.
+**Verification:** `curl -sI /` shows the `Link` header including `rel="ard"`; `curl -sI /.well-known/ard.json` and `curl -sI /.well-known/ai-catalog.json` both return 200 with `access-control-allow-origin: *`; `diff <(curl -s /.well-known/ard.json | jq .entries) <(curl -s /.well-known/ai-catalog.json | jq .entries)` is empty.
 
 source: 33b1bec, 06c1bcf; agent-readiness:public/.well-known/ai-catalog.json, src/app/.well-known/api-catalog/route.ts, next.config.ts; evidence/reference-branch-recipes.md:447-474
 
@@ -878,13 +881,18 @@ source: 7f69281; agent-readiness:src/app/api/a2a/route.ts, public/.well-known/ag
   tools declared `annotations: { readOnlyHint: true }`, with `instructions`
   stating scope and out-of-scope. `export const dynamic = "force-dynamic"`;
   export `handler as GET`, a wrapped `POST`, and `handler as DELETE`.
-- Serve `public/.well-known/mcp/server-card.json`:
-  `{ serverInfo: {name, version}, description (with non-goals), url: ".../mcp", transport: { type: "streamable-http" }, capabilities: { tools: true } }`.
+- Serve one SEP-2127 server card (playbook-generic.md §7b) from a shared
+  module, at three paths: `src/app/mcp/server-card/route.ts` (the spec's
+  `<mcp-url>/server-card`, `content-type: application/mcp-server-card+json`),
+  `public/.well-known/mcp/server-card.json` (legacy; isitagentready's only
+  path), and as an `application/mcp-server-card+json` entry in the §12
+  catalogs:
+  `{ "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json", name, version, description (with non-goals), remotes: [{ type: "streamable-http", url: ".../mcp" }] }`.
 - For WebMCP (webmachinelearning.github.io/webmcp), define the same tools as
-  `navigator.modelContext.registerTool` entries in a client util, and
-  register them from a `"use client"` component mounted once in the root
-  layout, inside `useEffect` — a no-op where `navigator.modelContext` does
-  not exist.
+  `document.modelContext.registerTool` entries in a client util
+  (`navigator.modelContext` is the deprecated alias — feature-detect both),
+  and register them from a `"use client"` component mounted once in the root
+  layout, inside `useEffect` — a no-op where neither exists.
 
 **Pitfalls:**
 - MCP tool calls can trigger paid model inference — route the handler
@@ -899,7 +907,7 @@ source: 7f69281; agent-readiness:src/app/api/a2a/route.ts, public/.well-known/ag
   advertisement channel for MCP discovery — it is a DNS-zone action outside
   the application repo, not something this recipe can ship.
 
-**Verification:** `curl -s /.well-known/mcp/server-card.json | python3 -m json.tool` → valid JSON; MCP client smoke test against `/mcp`; WebMCP has no reliable static probe — verify in a real browser, not curl.
+**Verification:** `curl -s /mcp/server-card` and `curl -s /.well-known/mcp/server-card.json` return the same valid JSON; `curl -s /.well-known/ai-catalog.json | jq '.entries[] | select(.type=="application/mcp-server-card+json")'` lists it; MCP client smoke test against `/mcp`; WebMCP has no reliable static probe — verify in a real browser, not curl.
 
 source: 7f69281; agent-readiness:src/app/mcp/route.ts, public/.well-known/mcp/server-card.json, src/utils/webMcpTools.ts; evidence/reference-branch-recipes.md:533-547
 

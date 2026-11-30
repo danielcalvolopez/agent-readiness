@@ -35,7 +35,7 @@ order:
    do. Quoting a tool's remediation prose as if it were observed evidence is
    exactly the failure mode the audit skill's reporting discipline forbids.
 4. **Where a check has no reliable static probe** (`check-contracts.md` says
-   so explicitly — e.g. `webMcp`'s `navigator.modelContext` registration, or
+   so explicitly — e.g. `webMcp`'s `document.modelContext` registration, or
    `brand-search-accuracy`'s external search-surface behavior), what the
    `evidence_cmd` actually does varies by check: for `brand-search-accuracy`
    it genuinely queries the scanner's own finding for that check ID instead

@@ -51,7 +51,8 @@ is-agentic as `not_verified`, never as the cached number.
 report API does not:
 
 ```bash
-curl -s https://ora.ai/api/checks    # 200, no key. 125 checks as of 2026-09-04
+curl -s https://ora.ai/api/checks    # 200, no key. 138 checks as of 2026-11-30 (contractVersion 1.42.0)
+curl -s https://ora.ai/api/ranker/releases/3/rules   # scoring formula; store its rulesHash
 ```
 
 Store the raw body in the baseline artifact's `ora_catalog` (step 5a) and diff
@@ -82,17 +83,19 @@ It scores a **level**, not a percentage: `level` (int), `levelName`,
 `checks.<category>.<checkId>` across five categories — `discoverability`,
 `contentAccessibility`, `botAccessControl`, `discovery`, `commerce` — 24 checks
 total as of 2026-11-30 (`contentAccessibility` gained `searchForAgents`,
-`discovery` gained `personalAgentProtocol`). Each check is `pass` / `fail` / `neutral`; **`neutral` is excluded from
-the denominator**, and there are no tiers and no weights. `searchForAgents` is
+`discovery` gained `personalAgentProtocol`). Each check is `pass` / `fail` / `neutral` /
+`unableToCheck`; **`neutral` is excluded from the denominator**, `unableToCheck`
+is reported as not verified (never as a fail), and there are no tiers and no weights. `searchForAgents` is
 informational per the scanner's own skill: it can `fail` without moving `level`.
 
 `isCommerce` (bool) and `commerceSignals[]` decide whether the `commerce`
 category counts at all. On a site with no commerce surface it never does —
 report those five checks as not-applicable, never as failures.
 
-Its methodology is not published. Treat the level model as observed behaviour
-from the response, not as documented contract. Evidence:
-`fixture-isitagentready-baseline.json` (2026-09-04).
+Its methodology is published at <https://isitagentready.com/llms-full.txt>:
+per-check pass criteria and the L1–L5 level ladder (copied into
+`check-contracts.md`, isitagentready intro). The docs show snake_case fields;
+the live API returns camelCase, so parse the live response.
 
 > The two scanners disagree about the same site on purpose. is-agentic
 > re-buckets Ora's tiers — measured 2026-09-04, Ora calls
@@ -114,8 +117,14 @@ Not-applicable checks are **excluded**, not failed — API/OAuth/MCP/GraphQL/com
 checks activate only when that surface is positively identified, so a marketing site
 is not punished for having no API. Partial results earn proportional credit.
 
-Ora's four layers: Discovery 20 (15 checks), Access 30 (41), Usability 40 (56),
-Payments 10 (6) = 118 checks.
+Ora's four layers (weights): Discovery 20, Access 30, Usability 40, Payments 10.
+Catalog counts 2026-11-30: discovery 14, access 40, usability 79, payments 5 = 138.
+`emerging` checks are excluded from numerator and denominator.
+
+**Score gate:** if `agent-crawler-reachability`, `bot-detection` or
+`content-no-js` fails, the score is capped at **59** (rules v3, published
+2026-11-10): a gated site stays a C at best, whatever else passes. Say so in the
+report whenever one of the three fails.
 
 Grades: A+ 95–100, A 86–94, B 70–85, C 48–69, D 28–47, F 0–27. The published bands are
 integers with gaps between them; the API returns fractional scores. Round half-up to

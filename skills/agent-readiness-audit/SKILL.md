@@ -112,7 +112,7 @@ meaningful, and the scoring models. The three things that bite if you skip it:
 not:
 
 ```bash
-curl -s https://ora.ai/api/checks    # 200, no key. 125 checks as of 2026-09-04
+curl -s https://ora.ai/api/checks    # 200, no key. 138 checks as of 2026-11-30
 ```
 
 Store the raw body in the baseline artifact's `ora_catalog` (step 5a) and diff
@@ -325,10 +325,13 @@ perfectly and break every agent that arrives:
 
 ## Fix ordering
 
-1. `content-no-js` — everything downstream reads the rendered HTML.
+1. **Score gate** — `content-no-js`, then `bot-detection` /
+   `agent-crawler-reachability` (CDN/WAF bot walls, robots.txt blocks on
+   ChatGPT-User, OAI-SearchBot, Claude-User, PerplexityBot). Any one failing
+   caps the score at 59, whatever else passes.
 2. `agent-friendly-404` — stops agents believing in phantom URLs.
 3. `canonical-correctness` — a wrong canonical actively de-indexes the pages agents need.
-4. `robots-txt` / `ai-crawler-access` / CDN bot rules — stop blocking.
+4. `robots-txt` / `ai-crawler-access` — the rest of the crawler rules.
 5. `sitemap`, `llms.txt`, `agent-instruction`, `json-ld`, `metadata-completeness` —
    pure additions, same-day, no behaviour risk.
 6. `markdown-negotiation-vary` — middleware; test on staging, watch the `Vary` append.

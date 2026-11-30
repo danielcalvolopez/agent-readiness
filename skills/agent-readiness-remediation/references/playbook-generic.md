@@ -241,17 +241,29 @@ source: references/check-contracts.md:510-520; specs/001-agent-remediation-skill
 
 ## 5. Static discovery files — `.well-known` manifests (`ai-catalog` / `apiCatalog` / `ard` / `linkHeaders`)
 
-**Checks:** `ai-catalog`, `apiCatalog`, `ard`, `linkHeaders`
+**Checks:** `ai-catalog` (Ora: `ard-catalog`, `ard-entries-valid`, `ai-catalog-published`), `apiCatalog`, `ard`, `linkHeaders`
 
-**What any stack must serve — three related but distinct artifacts:**
+**What any stack must serve — related but distinct artifacts:**
 
-**(a) `/.well-known/ai-catalog.json`** — an ARD-style manifest that satisfies
-BOTH is-agentic's `ai-catalog` AND isitagentready's `ard` from the same file:
-`{specVersion, host:{displayName, identifier:"did:web:<host>", description,
-url, contact}, entries:[{identifier, displayName, type, url,
-representativeQueries:[...]}]}`, one entry per machine-readable surface the
-site ships (an OpenAPI document, llms.txt, sitemap, …). Must be served with
-`Access-Control-Allow-Origin: *`.
+**(a) Two catalog files with the same `entries`** (as of 2026-11-30 one file no
+longer satisfies both scanners):
+
+- **`/.well-known/ard.json`** (ARD v0.91 canonical path) — Ora's required
+  `ard-catalog`, Lighthouse's `ard-schema`. Also advertise it:
+  `Link: </.well-known/ard.json>; rel="ard"` on `/`, or
+  `<link rel="ard" href="/.well-known/ard.json">` in `<head>`.
+- **`/.well-known/ai-catalog.json`** (AI Catalog spec path) — isitagentready's
+  `ard` (its fix text names this file), Ora's bonus `ai-catalog-published`, and
+  the MCP server-card discovery path (§7).
+
+Shape for both: `{specVersion, host:{displayName, identifier:"did:web:<host>",
+description, url, contact}, entries:[{identifier:"urn:air:<host>:<namespace>:<name>",
+displayName, type:<IANA media type>, url | data, representativeQueries:[...]}]}`.
+One entry per machine-readable surface the site ships (an OpenAPI document,
+llms.txt, an MCP server card, an A2A agent card, …). Each entry carries
+**exactly one** of `url` or `data`, and its `identifier` must be a `urn:air`
+on the site's own domain — Ora's `ard-entries-valid` checks both. Serve both
+files with `Access-Control-Allow-Origin: *`.
 
 **(b) `/.well-known/api-catalog`** — a **different** spec and path from (a):
 RFC 9727 + RFC 9264 linkset, `Content-Type: application/linkset+json`, body
@@ -262,8 +274,8 @@ RFC 9727 + RFC 9264 linkset, `Content-Type: application/linkset+json`, body
 **(c) Discovery `Link` response headers on `/`** (RFC 8288), satisfying
 `linkHeaders`: a `Link:` header listing at minimum `rel="api-catalog"`,
 `rel="service-desc"` (pointing at the OpenAPI document, typed
-`application/openapi+json`), and `rel="describedby"` (pointing at
-`llms.txt`).
+`application/openapi+json`), `rel="describedby"` (pointing at
+`llms.txt`), and `rel="ard"` (pointing at `/.well-known/ard.json`).
 
 **Adaptation:** (a) and (b) are plain JSON files — any static host serves
 them. The CORS header on (a) and the `Link` header on (c) both require a
@@ -276,6 +288,8 @@ exposes for response/header configuration.
 **Pitfalls:**
 - Never merge (a) and (b) into one file — different well-known path,
   different document shape, different scanner check.
+- Generate both catalog files from one source list so their `entries` cannot
+  drift apart.
 - Without the CORS header on (a), an ARD client reading the JSON via
   cross-origin `fetch()` is blocked even though a same-origin `curl` request
   succeeds — this is exactly what the corresponding check is testing for.
@@ -332,12 +346,22 @@ examples}]}`, `Access-Control-Allow-Origin: *`. Satisfies `a2aAgentCard`; an
 optional nested AP2 declaration satisfies `ap2` only when the site actually
 has a commerce surface (§17).
 
-**(b) `/.well-known/mcp/server-card.json`**: `{serverInfo:{name, version},
-description (with non-goals), url:<MCP endpoint>, transport:{type}, capabilities:{tools:true}}`.
-Satisfies BOTH is-agentic's `mcp-server` and isitagentready's `mcpServerCard`
-from one file.
+**(b) MCP server card** (SEP-2127, Final 2026-10-06; schema in
+`modelcontextprotocol/ext-server-card`):
+`{"$schema":"https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+name, version, description (with non-goals), remotes:[{type:"streamable-http",
+url:<MCP endpoint>}]}`. Serve the **same document** in three places:
+1. `<MCP endpoint>/server-card` — the spec's recommended location, served as
+   `application/mcp-server-card+json`;
+2. an entry in `/.well-known/ai-catalog.json` (§5) with
+   `type:"application/mcp-server-card+json"` and `url` pointing at (1) —
+   how spec clients and Ora's `mcp-server-card` find it;
+3. `/.well-known/mcp/server-card.json` — legacy, but the only path
+   isitagentready's `mcpServerCard` reads. Its parser accepts a flat `name`,
+   so the spec shape passes there too; no `serverInfo` wrapper needed.
 
-**(c) `webMcp`** — tools registered via `navigator.modelContext` at runtime,
+**(c) `webMcp`** — tools registered via `document.modelContext.registerTool()`
+(`navigator.modelContext` is the deprecated alias; feature-detect both) at runtime,
 a client-side JS API call, not a static file. There is no reliable static/curl
 probe for it; verify in a real browser.
 
@@ -795,9 +819,21 @@ recipe. Record these honestly instead of inventing a fix:
   not sufficient, and re-checking immediately after deploying will show no
   change. Don't churn on these.
 - **The commerce/Payments family** (`x402`, `mpp`, `ucp`, `acp`, `ap2`, and
-  is-agentic's unnamed Payments layer): excluded from scoring entirely, pass
-  or fail, on any site with no commerce/agentic-payment surface — never
-  build a payments surface purely to clear these checks.
+  is-agentic's `mpp-support` / `x402-support` / `ucp-support` /
+  `acp-support` / `agent-wallet-checkout`): excluded unless the scanner
+  detects a commerce surface. Never build a payments surface purely to
+  clear these checks — it is a product decision. If the site does sell and
+  the user opts in, recommend in this order:
+  1. **UCP profile** at `/.well-known/ucp` (the only commerce artifact whose
+     own spec defines a well-known path; follow ucp.dev field names), with a
+     wallet handler for Ora's `agent-wallet-checkout`;
+  2. **ACP** `/.well-known/acp.json` — only for merchants already integrated
+     with ACP; its discovery RFC is still a proposal;
+  3. **x402 / MPP** — only for sites selling API calls or content per
+     request. Both live in HTTP 402 responses (and MPP in `/openapi.json`
+     `x-payment-info`), not in a `.well-known` file;
+  4. **AP2**, Visa TAP, Mastercard Agent Pay — informational; nothing for the
+     merchant site to publish beyond an AP2 extension in the A2A card.
 
 Whenever a scan result carries a check ID that isn't in
 `check-contracts.md` at all, don't invent a recipe for that either: surface

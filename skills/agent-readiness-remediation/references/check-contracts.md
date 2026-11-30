@@ -1,6 +1,6 @@
 # Check contracts — is-agentic.com & isitagentready.com
 
-Evidence date: 2026-09-01. On mismatch, live scanner output wins over this file.
+Evidence date: 2026-09-01, refreshed 2026-11-30 for the entries that say so. On mismatch, live scanner output wins over this file.
 
 **is-agentic.com** (Is Agentic / Ora scanner, operated by Vercel Inc.) scores
 0–100 across three pools: essential checks share an 80-point pool, recommended
@@ -29,22 +29,38 @@ freshness gate, `verification.md` §2) and quoting the fresh `scanned_at`
 against the baseline's.
 
 **isitagentready.com** (Cloudflare, Inc.'s Agent Readiness Scanner) has no
-weighted numeric score model: every check resolves to `pass`, `fail`, or
-`neutral` (informational or not-applicable, excluded from denominators),
-grouped into five categories — `discoverability`, `contentAccessibility`,
-`botAccessControl`, `discovery`, `commerce`. A percentage is computed
-client-side per category and overall as `passes / (checks − neutrals) × 100`
-across the four categories flagged `countInScore: true`; the response also
-carries a server-side `level` (0–5, e.g. 5 "Agent-Native") whose formula is
-not published. The `commerce` category (`x402`, `mpp`, `ucp`, `acp`, `ap2`)
-never counts toward the score, pass or fail. There is no published cache or
+weighted numeric score model: 24 checks (as of 2026-11-30), each resolving to
+`pass`, `fail`, `neutral` (informational or not-applicable, excluded from
+denominators) or `unableToCheck` (the scanner could not reach a verdict —
+report it as not verified, never as a fail). They are grouped into five
+categories — `discoverability`, `contentAccessibility`, `botAccessControl`,
+`discovery`, `commerce`. A percentage is computed client-side per category
+and overall as `passes / (checks − neutrals) × 100`; the response also
+carries a server-side `level` (0–5). **The level ladder is published** in
+<https://isitagentready.com/llms-full.txt> (fetched 2026-11-30):
+
+| Level | Requires |
+|---|---|
+| 1 Basic Web Presence | 2 of 3: `robotsTxt`, `sitemap`, `linkHeaders` |
+| 2 Bot-Aware | L1 + both `robotsTxtAiRules` and `contentSignals` |
+| 3 Agent-Readable | L2 + `markdownNegotiation` |
+| 4 Agent-Integrated | L3 + 1 of 4: `mcpServerCard`, `a2aAgentCard`, `agentSkills`, `apiCatalog` |
+| 5 Agent-Native | L4 + 2 of 3: `webBotAuth`, all four L4 integration checks, auth metadata (`oauthDiscovery`, `oauthProtectedResource` or `authMd`) |
+
+Informational checks never change the percentage: `searchForAgents`,
+`personalAgentProtocol` and `webBotAuth` (which still counts toward L5), and
+`oauthDiscovery` / `oauthProtectedResource` / `authMd` (excluded from the
+percentage, but a pass counts toward L5). The `commerce` category (`x402`,
+`mpp`, `ucp`, `acp`, `ap2`) is **scored only when the scan detects
+e-commerce signals** (`isCommerce: true`); otherwise all five resolve
+`neutral`. The docs show snake_case response fields, but the live API
+returns camelCase — parse the live response. There is no published cache or
 documented rate limit: every `POST /api/scan {url, enabledChecks?}` runs a
 fresh live scan and returns a new `scannedAt`.
 
-Additional scoring context, evidenced but outside the pool math above: the
-audit skill also quotes Ora's internal description of four check layers —
-Discovery (20 pts, 15 checks), Access (30, 41), Usability (40, 56), Payments
-(10, 6), totalling 118 checks — and a letter-grade scale (A+ 95–100, A 86–94,
+Additional scoring context, evidenced but outside the pool math above: Ora
+scores four weighted layers — Discovery 20, Access 30, Usability 40,
+Payments 10 (catalog counts in "The Ora catalog" below) — and a letter-grade scale (A+ 95–100, A 86–94,
 B 70–85, C 48–69, D 28–47, F 0–27) for interpreting the rounded score. How
 this four-layer breakdown reconciles with the essential/recommended/bonus
 pools is **NOT VERIFIED**; treat both as descriptive framing of the same
@@ -61,20 +77,37 @@ below). (source: evidence/scanner-docs.md:227-235; specs/001-agent-remediation-s
 
 ## The Ora catalog — the machine source for is-agentic checks
 
-Evidence date: 2026-09-04. `GET https://ora.ai/api/checks` → `200`, no key, no
+Evidence date: 2026-11-30. `GET https://ora.ai/api/checks` → `200`, no key, no
 rate limit observed.
 
 ```bash
 curl -s https://ora.ai/api/checks
+curl -s https://ora.ai/api/ranker/releases/3/rules   # scoring formula + rulesHash
 ```
 
 ```json
-{ "contractVersion": "...", "layers": [...], "checks": [ { "id": "...", ... } ] }
+{ "contractVersion": "1.42.0", "scoringVersion": 3, "scoringRevision": 22,
+  "rulesUrl": "https://ora.ai/api/ranker/releases/3/rules", "layers": [...], "checks": [...] }
 ```
 
-125 checks as of the snapshot — 29 `required`, 76 `recommended`, 20 `emerging`;
-by layer: usability 62, accessibility 41, discovery 16, payments 6. Snapshot
-stored at `specs/002-skill-review-and-standards/evidence/ora-api-checks-2026-09-04.json`.
+138 checks as of 2026-11-30 (`contractVersion` 1.42.0) — 26 `required`,
+66 `recommended`, 46 `emerging`; by layer: usability 79, accessibility 40,
+discovery 14, payments 5. (2026-09-04 snapshot: 125 checks — 29/76/20;
+usability 62, accessibility 41, discovery 16, payments 6.)
+
+**The rules file states the formula** (published 2026-11-10): not-applicable
+checks leave the denominator; `emerging` checks leave **both** numerator and
+denominator; and a **score gate** caps the whole score at **59** when any of
+`agent-crawler-reachability`, `bot-detection` or `content-no-js` fails. No
+amount of other work lifts a gated site above 59. Fix those three first.
+
+**IDs this file uses that the 2026-11-30 catalog does not contain:**
+`canonical-correctness`, `robots-txt`, `ai-crawler-access`, `llms-txt`,
+`ai-catalog`, `content-efficiency`, `https-and-transport`, `bot-protection`.
+Likely successors: `llms-txt-exists`, `ard-catalog` / `ai-catalog-published`,
+`bot-detection` / `agent-crawler-reachability`. is-agentic's `issues[].id`
+may still use the old names. **Confirm against a live is-agentic report before
+renaming any entry**, and until then match on both.
 
 Each check carries: `id`, `name`, `description`, `layer`, `maxScore`, `bonus`,
 `applicability`, `appliesTo`, `tier`, `maturity`, `draft`, `beta`, `specUrl`,
@@ -127,10 +160,14 @@ Two traps this field exists to expose:
   `Content-Signal:` itself is Cloudflare's convention, and the draft that
   defined it — `draft-romm-aipref-contentsignals-00` — is an **expired
   individual I-D**, not a WG document.
-- **`mcpServerCard`** is checked by a scanner but the `.well-known` server card
-  is **not in the ratified MCP spec**. SEP-2127 is an open PR, and the
-  experimental repo hosting the card says outright it is "not an accepted or
-  official MCP extension."
+- **`mcpServerCard`**: the scanner's path and the spec's path now diverge.
+  SEP-2127 (MCP Server Cards) is **Final**, merged 2026-10-06 as extension
+  `io.modelcontextprotocol/server-card`. It puts discovery in
+  `/.well-known/ai-catalog.json` and recommends `<mcp-url>/server-card` for
+  the card itself. isitagentready still passes only
+  `/.well-known/mcp/server-card.json` (or `server-cards.json`, `mcp.json`).
+  So the scanner's path is the legacy one, but dropping it fails a live check.
+  Serve both.
 
 No ratified "agent readiness" standard exists — IETF, W3C, ISO and NIST were
 all checked on 2026-09-04 and none defines it. What exists is ratified RFCs used
@@ -191,7 +228,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **scanner:** is-agentic
 - **tier:** essential (audit skill)
 - **weight:** runtime data
-- **status:** **`rfc`** — RFC 9110 (content negotiation), RFC 7763 (`text/markdown`)
+- **status:** `vendor-convention` — Cloudflare "Markdown for Agents" / acceptmarkdown.com, built on RFC 9110 negotiation and RFC 7763 `text/markdown`; the `406` criterion is `scanner-opinion`
 - **observes:** response to `Accept: text/markdown` on negotiated page paths, and to an unsupported explicit `Accept`
 - **pass:** four criteria — serves `text/markdown` for `Accept: text/markdown`; `Vary: Accept` is **appended**, never overwrites `Vary` values the framework or host already sets; `406` for a genuinely unsupported explicit type; q-values honored
 - **evidence_cmd:** `curl -sI -H "Accept: text/markdown" https://$HOST/ | grep -i 'content-type\|vary'` and `curl -s -o /dev/null -w "%{http_code}" -H "Accept: application/vnd.nonexistent" https://$HOST/`
@@ -350,25 +387,25 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **scanner:** is-agentic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
-- **status:** `vendor-convention` — MCP spec 2026-07-28 (Agentic AI Foundation). The `.well-known` server card is NOT in the ratified spec — SEP-2127 is an open PR
-- **observes:** `/.well-known/mcp/server-card.json` or `/server.json`
-- **pass:** either file present
-- **evidence_cmd:** `curl -s https://$HOST/.well-known/mcp/server-card.json | python3 -m json.tool > /dev/null && echo valid`
+- **status:** `vendor-convention` — MCP spec 2026-07-28 (Agentic AI Foundation). Server cards are the SEP-2127 extension (Final, merged 2026-10-06)
+- **observes:** an MCP server or manifest. Ora catalog 2026-11-30: `required`, `maxScore` 10; Streamable HTTP transport for full score. The card itself is a separate Ora check, `mcp-server-card` (emerging, bonus): a card at `<mcp-url>/server-card` or listed in `/.well-known/ai-catalog.json`; Ora still reads `/.well-known/mcp/server-card.json` for a single-server site but says the extension does not recommend it
+- **pass:** a reachable MCP server; card discoverable through the catalog or the legacy path
+- **evidence_cmd:** `curl -s https://$HOST/.well-known/ai-catalog.json | jq '.entries[] | select(.type=="application/mcp-server-card+json") | .url // "inline"'` then fetch that URL; legacy: `curl -s https://$HOST/.well-known/mcp/server-card.json | python3 -m json.tool > /dev/null && echo valid`
 - **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:533-547`); playbook-generic.md
-- **note:** distinct from isitagentready's own `mcpServerCard` check below (same file typically satisfies both).
-- source: agent-readiness-audit/SKILL.md:L237,443-445 (via evidence/audit-skill-alignment.md:33); evidence/reference-branch-recipes.md:533-547
+- **note:** distinct from isitagentready's own `mcpServerCard` check below, which reads only the legacy `.well-known/mcp/` paths. Serve the card at both locations.
+- source: ora.ai/api/checks 2026-11-30 (`mcp-server`, `mcp-server-card`); SEP-2127 (modelcontextprotocol/modelcontextprotocol `seps/2127-mcp-server-cards.md`, fetched 2026-11-30); earlier: agent-readiness-audit/SKILL.md:L237,443-445 (via evidence/audit-skill-alignment.md:33); evidence/reference-branch-recipes.md:533-547
 
 ### ai-catalog
 - **scanner:** is-agentic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
-- **status:** `vendor-convention` — ARD predecessor `/.well-known/ai-catalog.json`
-- **observes:** `/.well-known/ai-catalog.json`
-- **pass:** file present
-- **evidence_cmd:** `curl -sI https://$HOST/.well-known/ai-catalog.json`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:447-473`); playbook-generic.md
-- **note:** not the same spec as isitagentready's `apiCatalog` check (RFC 9727 `/.well-known/api-catalog`) — different well-known path, different document shape. It IS the same manifest as isitagentready's `ard` check below (see that entry).
-- source: agent-readiness-audit/SKILL.md:L237,443-445 (via evidence/audit-skill-alignment.md:34); evidence/reference-branch-recipes.md:447-473
+- **status:** `vendor-convention` — two specs now, two paths. ARD v0.91 (ards-project): `/.well-known/ard.json` plus `rel="ard"` (HTML `<link>` or HTTP `Link`). AI Catalog v0.9 RC (Agent-Card, Linux Foundation): `/.well-known/ai-catalog.json`, which ARD now calls its *predecessor*
+- **observes:** Ora catalog 2026-11-30 splits this into `ard-catalog` (required, discovery, `maxScore` 1: `/.well-known/ard.json` or a `rel="ard"` link; legacy `ai-catalog.json` still read), `ard-entries-valid` (recommended, `maxScore` 2: every entry has a domain-anchored `urn:air` identifier, `displayName`, media `type`, and exactly one of `url`/`data`), and `ai-catalog-published` (emerging, bonus: a valid catalog at `/.well-known/ai-catalog.json`)
+- **pass:** `ard.json` present with valid entries, **and** `ai-catalog.json` present for the bonus and for isitagentready's `ard`
+- **evidence_cmd:** `curl -s https://$HOST/.well-known/ard.json | jq '.entries | length'`; `curl -sI https://$HOST/ | grep -i 'rel="ard"'`; `curl -s https://$HOST/.well-known/ai-catalog.json | jq '{specVersion, n: (.entries|length)}'`
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:447-473`); playbook-generic.md §5
+- **note:** not the same spec as isitagentready's `apiCatalog` check (RFC 9727 `/.well-known/api-catalog`). isitagentready's `ard` fix text still names `ai-catalog.json`, while Ora and Lighthouse 13.5+ name `ard.json`. Serve both files with the same entries; one file no longer covers both scanners.
+- source: ora.ai/api/checks 2026-11-30; ards-project/ard-spec `spec/ard.md` §5.1 (v0.91, fetched 2026-11-30); isitagentready.com/llms-full.txt (fetched 2026-11-30); earlier: agent-readiness-audit/SKILL.md:L237,443-445 (via evidence/audit-skill-alignment.md:34); evidence/reference-branch-recipes.md:447-473
 
 ### cli-tool
 - **scanner:** is-agentic
@@ -473,15 +510,16 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **note:** not present in the audit skill's inventory — is-agentic-only.
 - source: evidence/scanner-docs.md:71,165-166; evidence/reference-branch-recipes.md:418-443
 
-### Payments checks (no published ID)
+### Payments checks (`mpp-support`, `x402-support`, `ucp-support`, `acp-support`, `agent-wallet-checkout`)
 - **scanner:** is-agentic
-- **tier:** described only as a named layer ("Payments", 10 pts / 6 checks) in Ora's internal four-layer breakdown quoted by the audit skill — **no per-check ID is published anywhere in the evidence**; do not invent one
-- **weight:** runtime data
-- **observes:** commerce/agentic-payment surface, only when one is positively identified
-- **pass:** `/pricing.md`, JSON-LD `offers`, and an agentic payment protocol (x402 / AP2 / ACP) declared in the AI catalog — **only if agents should transact on the site**. No commerce surface → excluded from scoring, not failed; never "fix" this on a site with no commerce surface.
-- **evidence_cmd:** `curl -s https://$HOST/pricing.md`
-- **playbooks:** playbook-generic.md only — no framework-specific recipe evidenced (the reference site has no commerce surface)
-- source: agent-readiness-audit/SKILL.md:L463-467 (via evidence/audit-skill-alignment.md:42); evidence/reference-branch-recipes.md:594-598
+- **tier:** Ora catalog 2026-11-30: all five `required`, layer `payments` (weight 10). `maxScore`: `mpp-support` 2, `x402-support` 2, `ucp-support` 3, `acp-support` 3, `agent-wallet-checkout` 3. Read the live scan's `issues[].tier` for scoring. There is no AP2 check
+- **weight:** runtime data. Rules `paymentScoring: best-path`: one working way to pay is enough, so the checks overlap rather than add up
+- **status:** see the matching isitagentready entries below (`mpp`, `x402`, `ucp`, `acp`)
+- **observes:** `mpp-support`: a `WWW-Authenticate: Payment` challenge on a 402 with `id`, `realm`, `method`, `intent`, `request`. `x402-support`: a 402 with a base64 `PAYMENT-REQUIRED` header (`x402Version: 2`, `resource`, `accepts`). `ucp-support`: `/.well-known/ucp` with a dated `version`, the `dev.ucp.shopping.checkout` capability and a payment handler. `acp-support`: `/.well-known/acp.json` plus a live checkout endpoint. `agent-wallet-checkout`: a wallet handler (Shop Pay, Google Pay, or `com.stripe.payments` with `link`) in the UCP profile
+- **pass:** **only if agents should transact on the site.** All five are `domain-only` and excluded when no commerce surface is identified — never "fix" them on a site that sells nothing.
+- **evidence_cmd:** `curl -s https://$HOST/.well-known/ucp | jq '.ucp.version'`; `curl -s https://$HOST/.well-known/acp.json | jq '.protocol'`; for MPP/x402, `curl -si <a known paid route> | grep -i 'www-authenticate: payment\|payment-required'` (needs a URL from the user)
+- **playbooks:** playbook-generic.md §17 only — product decision
+- source: ora.ai/api/checks and ora.ai/api/ranker/releases/3/rules, 2026-11-30
 
 ---
 
@@ -560,9 +598,9 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 ### dnsAid
 - **scanner:** isitagentready
 - **category:** discoverability
-- **spec:** draft-mozleywilliams-dnsop-dnsaid; RFC 9460 (SVCB)
+- **spec:** draft-mozleywilliams-dawn-dnsaid (renamed from `-dnsop-dnsaid`); RFC 9460 (SVCB)
 - **tier / weight:** none
-- **status:** **`individual-i-d`** — draft-mozleywilliams-dnsop-dnsaid-02 — active but NO WG adoption
+- **status:** **`individual-i-d`** — draft-mozleywilliams-dawn-dnsaid-00 (2026-11-02), aimed at the newly chartered IETF DAWN WG but NOT yet adopted by it
 - **observes:** a DNS discovery record
 - **pass:** discovery record found — the reference site passes at `_index._agents.the reference site`
 - **evidence_cmd:** `dig +short SVCB _index._agents.$HOST` (a DNS record — not an HTTP probe)
@@ -575,7 +613,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **category:** contentAccessibility
 - **spec:** Cloudflare "Markdown for Agents" convention (acceptmarkdown.com)
 - **tier / weight:** none
-- **status:** **`rfc`** — RFC 9110 content negotiation, RFC 7763 `text/markdown`
+- **status:** `vendor-convention` — Cloudflare "Markdown for Agents" (the scanner's own spec link), over RFC 9110 negotiation and RFC 7763 `text/markdown`
 - **observes:** response to `Accept: text/markdown`
 - **pass:** "Site supports Markdown for Agents" — server responds `Content-Type: text/markdown; charset=utf-8` with `Vary: Accept`
 - **evidence_cmd:** `curl -sI -H "Accept: text/markdown" https://$HOST/ | grep -i content-type`
@@ -612,7 +650,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **category:** botAccessControl
 - **spec:** contentsignals.org; draft-romm-aipref-contentsignals
 - **tier / weight:** none
-- **status:** **`ietf-wg-draft`** — IETF AIPREF WG (draft-ietf-aipref-vocab-07 / -attach-05). NOTE: `Content-Signal:` itself is Cloudflare vendor convention — draft-romm-aipref-contentsignals-00 is an EXPIRED individual I-D, not a WG document
+- **status:** `vendor-convention` — `Content-Signal:` is Cloudflare's convention. Its only I-D, draft-romm-aipref-contentsignals-00, expired 2026-04-04 with no successor. The IETF AIPREF WG's own drafts (draft-ietf-aipref-vocab-08, -attach-05) define a different `Content-Usage` syntax, which does not satisfy this check, nor this check it
 - **observes:** Content Signals policy line(s) in robots.txt
 - **pass:** signals present
 - **evidence_cmd:** `curl -s https://$HOST/robots.txt | grep -i content-signal`
@@ -624,7 +662,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **category:** botAccessControl
 - **spec:** IETF Web Bot Auth
 - **tier / weight:** none
-- **status:** **`ietf-wg-draft`** — draft-ietf-webbotauth-httpsig-protocol-00 (WEBBOTAUTH WG), over RFC 9421
+- **status:** **`ietf-wg-draft`** — draft-ietf-webbotauth-httpsig-protocol-01 (2026-10-29, WEBBOTAUTH WG), over RFC 9421; the key directory is now defined in it and `Signature-Agent` is a Structured-Field Dictionary
 - **observes:** a Web Bot Auth directory
 - **pass:** **informational only** — absence resolves to `neutral`, not `fail`. Reference site.org is currently neutral on this check.
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/http-message-signatures-directory`
@@ -683,14 +721,14 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 ### mcpServerCard
 - **scanner:** isitagentready
 - **category:** discovery
-- **spec:** MCP spec PR #2127
+- **spec:** SEP-2127 MCP Server Cards (Final, merged 2026-10-06); the scanner still cites SEP-1649
 - **tier / weight:** none
-- **status:** `vendor-convention` — MCP Server Card SEP-2127 — an OPEN PR labelled in-review; the experimental repo says "not an accepted or official MCP extension"
-- **observes:** `/.well-known/mcp/server-card.json`
-- **pass:** card found
+- **status:** `vendor-convention` — MCP extension `io.modelcontextprotocol/server-card` (SEP-2127, Final). The path this scanner reads is the pre-SEP legacy one
+- **observes:** `/.well-known/mcp/server-card.json`, `/.well-known/mcp/server-cards.json` or `/.well-known/mcp.json`
+- **pass:** a valid card with `serverInfo.name` or a flat `name`
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/mcp/server-card.json`
 - **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:533-547`); playbook-generic.md §7
-- **note:** same file as is-agentic's `mcp-server` check above.
+- **note:** serve the legacy file for this check **and** list the card in `/.well-known/ai-catalog.json` for the spec and for Ora's `mcp-server-card` (see `mcp-server` above).
 - source: evidence/scanner-docs.md:191,216
 
 ### a2aAgentCard
@@ -698,9 +736,9 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **category:** discovery — excluded from the bundle's default "All Checks" preset (though observed running server-side on a bare scan anyway)
 - **spec:** a2a-protocol.org
 - **tier / weight:** none
-- **status:** `vendor-convention` — A2A Agent Card v1.0.0 (Linux Foundation)
+- **status:** `vendor-convention` — A2A v1.0 (Agentic AI Foundation hosted project since 2026-08-17)
 - **observes:** `/.well-known/agent-card.json`
-- **pass:** valid AgentCard structure; also checks the AP2 extension. Reference site.org passes: "Reference site Marketplace Assistant" v1.0.0.
+- **pass:** `name`, `version` and `supportedInterfaces` present (scanner criterion, 2026-11-30); the v1.0 spec also requires `description`, `capabilities`, `defaultInputModes`, `defaultOutputModes`, `skills`. Also checks the AP2 extension. Reference site.org passes: "Reference site Marketplace Assistant" v1.0.0.
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/agent-card.json`
 - **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:516-530`); playbook-generic.md §7
 - source: evidence/scanner-docs.md:191,195-200,217
@@ -723,7 +761,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **spec:** webmachinelearning.github.io/webmcp
 - **tier / weight:** none
 - **status:** **`w3c-cg-draft`** — WebMCP, W3C Web Machine Learning Community Group — a CG Draft Report, not a WG deliverable
-- **observes:** tools registered via `navigator.modelContext` at runtime (client-side JS API — not directly curl-observable)
+- **observes:** tools registered via `document.modelContext.registerTool()` (legacy `navigator.modelContext` still detected) or declared with `<form toolname tooldescription>`, at runtime (client-side JS API — not directly curl-observable)
 - **pass:** tools exposed; the reference site passes with `search_reference_news`, `ask_reference`
 - **evidence_cmd:** no reliable static probe — this check requires a JS-executing browser context; `curl -s https://$HOST/ | grep -o 'registerTool'` is only a weak static proxy for "the registration code shipped," not proof the tools actually register at runtime
 - **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:533-547`); playbook-generic.md §7
@@ -735,72 +773,72 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **spec:** agenticresourcediscovery.org; ards-project/ard-spec
 - **tier / weight:** none
 - **status:** `vendor-convention` — ARD v0.91, "Status: Proposal" (ards-project)
-- **observes:** an ARD capability manifest
-- **pass:** manifest found — the reference site passes with 4 agentic resources listed
-- **evidence_cmd:** `curl -s https://$HOST/.well-known/ai-catalog.json`
+- **observes:** an ARD manifest via any of ARD's four discovery mechanisms
+- **pass:** a manifest with `specVersion` and ≥1 valid entry. The scanner's fix text still names `/.well-known/ai-catalog.json`; ARD v0.91 itself names `/.well-known/ard.json`
+- **evidence_cmd:** `curl -s https://$HOST/.well-known/ard.json; curl -s https://$HOST/.well-known/ai-catalog.json`
 - **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:447-473`); playbook-generic.md §5
-- **note:** the reference implementation serves this from the same `/.well-known/ai-catalog.json` file that satisfies is-agentic's `ai-catalog` check above — one manifest, two scanners' checks.
+- **note:** serve both `ard.json` and `ai-catalog.json` with the same entries — see `ai-catalog` above. The old "one manifest, two scanners" recipe no longer satisfies Ora's `ard-catalog`.
 - source: evidence/scanner-docs.md:191,220
 
 ### x402
 - **scanner:** isitagentready
-- **category:** commerce — **never counted toward the score**
-- **spec:** x402.org
+- **category:** commerce — scored only when the scan detects e-commerce signals; `neutral` otherwise
+- **spec:** x402.org; x402 v2 (x402-foundation/x402 `specs/x402-specification-v2.md`)
 - **tier / weight:** none
-- **status:** `vendor-convention` — x402 Foundation (Linux Foundation)
-- **observes:** the x402 HTTP payment protocol
-- **pass:** `neutral` on non-commerce sites (no commerce surface → not a fail)
-- **evidence_cmd:** `curl -s https://$HOST/.well-known/x402`
+- **status:** `vendor-convention` — x402 Foundation (Linux Foundation). `/.well-known/x402` comes only from draft-hawkins-x402-dns-discovery, an `individual-i-d`; the scanner does not read it
+- **observes:** API routes answering HTTP 402 with valid x402 payment headers
+- **pass:** a 402 with a base64 `PAYMENT-REQUIRED` header (`x402Version: 2`, `resource`, `accepts`)
+- **evidence_cmd:** `curl -si <a known paid route> | grep -i '^payment-required'` — needs a paid URL from the user; there is no site-wide discovery file to probe
 - **playbooks:** none — accepted-gap by design whenever `isCommerce: false`
-- source: evidence/scanner-docs.md:191,221,275-277
+- source: isitagentready.com/llms-full.txt (fetched 2026-11-30); ora.ai/api/checks 2026-11-30 (`x402-support`)
 
 ### mpp
 - **scanner:** isitagentready
-- **category:** commerce — never counted
-- **spec:** mpp.dev; draft-payment-discovery-00
+- **category:** commerce — scored only when e-commerce signals are detected
+- **spec:** mpp.dev; draft-payment-discovery (paymentauth.org); draft-ryan-httpauth-payment
 - **tier / weight:** none
-- **status:** `vendor-convention` — MPP + draft-httpauth-payment-00, an individual I-D with no WG
-- **observes:** MPP payment discovery
-- **pass:** `neutral` on non-commerce sites
-- **evidence_cmd:** `curl -s https://$HOST/.well-known/mpp`
+- **status:** `individual-i-d` — draft-ryan-httpauth-payment, no WG adoption
+- **observes:** `/openapi.json` with `x-payment-info` on payable operations (no `/.well-known/mpp` exists in any spec)
+- **pass:** `x-payment-info` present on ≥1 payable operation. Accept the draft-00 single offer and the draft-01 `offers[]` array. Ora's `mpp-support` additionally wants a live `WWW-Authenticate: Payment` challenge on a 402
+- **evidence_cmd:** `curl -s https://$HOST/openapi.json | jq '[.paths[][] | select(has("x-payment-info"))] | length'`
 - **playbooks:** none — accepted-gap by design
-- source: evidence/scanner-docs.md:191,222
+- source: isitagentready.com/llms-full.txt (fetched 2026-11-30); ora.ai/api/checks 2026-11-30 (`mpp-support`)
 
 ### ucp
 - **scanner:** isitagentready
-- **category:** commerce — never counted
+- **category:** commerce — scored only when e-commerce signals are detected
 - **spec:** ucp.dev
 - **tier / weight:** none
-- **status:** `vendor-convention` — UCP (Google-led consortium)
-- **observes:** Universal Commerce Protocol profile
-- **pass:** `neutral` on non-commerce sites
-- **evidence_cmd:** `curl -s https://$HOST/.well-known/ucp`
+- **status:** `vendor-convention` — UCP (Google-led governing council); the spec defines `/.well-known/ucp`
+- **observes:** `/.well-known/ucp`
+- **pass:** scanner text: "exists with protocol_version and services". The ucp.dev spec's fields are `ucp.version` (dated, e.g. `2026-08-25`), `ucp.services`, `ucp.payment_handlers`, plus top-level `keys[]`; Ora's `ucp-support` follows the spec. Build to ucp.dev; how isitagentready scores a spec-correct profile is NOT VERIFIED
+- **evidence_cmd:** `curl -s https://$HOST/.well-known/ucp | jq '{v: .ucp.version, services: (.ucp.services|keys?), handlers: (.ucp.payment_handlers|length?)}'`
 - **playbooks:** none — accepted-gap by design
-- source: evidence/scanner-docs.md:191,223
+- source: isitagentready.com/llms-full.txt (fetched 2026-11-30); ucp.dev/specification/overview; ora.ai/api/checks 2026-11-30 (`ucp-support`)
 
 ### acp
 - **scanner:** isitagentready
-- **category:** commerce — never counted
-- **spec:** agenticcommerce.dev
+- **category:** commerce — scored only when e-commerce signals are detected
+- **spec:** agenticcommerce.dev; ACP `rfcs/rfc.discovery.md`
 - **tier / weight:** none
-- **status:** `vendor-convention` — ACP (OpenAI + Stripe), status badge "Beta"
-- **observes:** ACP discovery document
-- **pass:** `neutral` on non-commerce sites
-- **evidence_cmd:** `curl -s https://$HOST/.well-known/acp`
+- **status:** `vendor-convention` — ACP (OpenAI + Stripe), beta; the discovery RFC is marked "Status: Proposal / Version: unreleased"
+- **observes:** `/.well-known/acp.json` (renamed from `/.well-known/acp` on 2026-02-23)
+- **pass:** `protocol.name`, `protocol.version`, `api_base_url`, `transports`, `capabilities.services` present
+- **evidence_cmd:** `curl -s https://$HOST/.well-known/acp.json | jq '{protocol, api_base_url, transports, services: .capabilities.services}'`
 - **playbooks:** none — accepted-gap by design
-- source: evidence/scanner-docs.md:191,224
+- source: isitagentready.com/llms-full.txt (fetched 2026-11-30); ora.ai/api/checks 2026-11-30 (`acp-support`)
 
 ### ap2
 - **scanner:** isitagentready
-- **category:** commerce — never counted; excluded from the default preset like `a2aAgentCard`
-- **spec:** AP2 declaration nested inside the A2A Agent Card
+- **category:** commerce — scored only when e-commerce signals are detected; excluded from the default preset like `a2aAgentCard`
+- **spec:** ap2-protocol.org — an extension declared inside the A2A Agent Card
 - **tier / weight:** none
-- **status:** `vendor-convention` — AP2 v0.2 (Google)
-- **observes:** an AP2 declaration within `/.well-known/agent-card.json`
-- **pass:** `neutral` on non-commerce sites
-- **evidence_cmd:** `curl -s https://$HOST/.well-known/agent-card.json | jq '.ap2 // "absent"'`
+- **status:** `vendor-convention` — AP2 v0.2, donated by Google to the FIDO Alliance (April 2026). No other site artifact exists
+- **observes:** an AP2 extension, with role information, in `/.well-known/agent-card.json`
+- **pass:** "A2A Agent Card includes an AP2 extension with role information" (merchant, shopper, …)
+- **evidence_cmd:** `curl -s https://$HOST/.well-known/agent-card.json | jq '.capabilities.extensions // "absent"'` — the exact extension URI is NOT VERIFIED; read the scan's `message`
 - **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:516-530`, only if commerce is ever declared); playbook-generic.md §7
-- source: evidence/scanner-docs.md:191,195-200,225
+- source: isitagentready.com/llms-full.txt (fetched 2026-11-30)
 
 ---
 
