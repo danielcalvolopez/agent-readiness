@@ -40,6 +40,21 @@ Then, with that baseline in hand:
 now fix it
 ```
 
+## Stack support
+
+The audit works on a live URL. It never reads or edits the codebase, so the
+stack behind the site does not matter.
+
+Remediation detects the target's stack first and follows the target's own
+conventions. Next.js App Router sites get a dedicated playbook. Every other
+stack gets a generic playbook, which states what each check requires the site
+to serve and how to do that on a static host, CDN rule or server. The preview
+gate can discover and deploy previews on Vercel. On other hosts it uses an
+existing preview URL if it finds one, otherwise it is skipped.
+
+All measured runs so far were on Next.js sites hosted on Vercel. The generic
+playbook has not yet been tested end to end on another stack.
+
 ## How remediation works
 
 Six phases, three of them hard gates:
