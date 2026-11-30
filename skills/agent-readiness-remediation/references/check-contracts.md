@@ -2,6 +2,12 @@
 
 Evidence date: 2026-09-01, refreshed 2026-11-30 for the entries that say so. On mismatch, live scanner output wins over this file.
 
+`source:` lines that cite `evidence/…` or `specs/…` point at the authoring
+workspace these contracts were built in. Those files were never shipped in
+this repo, so treat such citations as provenance notes, not files to open.
+Entries refreshed on 2026-11-30 cite public URLs, and the Ora catalog and
+scoring rules from that date are in `snapshots/`.
+
 **is-agentic.com** (Is Agentic / Ora scanner, operated by Vercel Inc.) scores
 0–100 across three pools: essential checks share an 80-point pool, recommended
 checks share a 20-point pool, and bonus signals add up to 5 points without
@@ -131,7 +137,11 @@ Each check carries: `id`, `name`, `description`, `layer`, `maxScore`, `bonus`,
 > check the live scan has not classified for you.
 
 **Fetch it at audit time, store it with the baseline, diff it against the
-evidence-dated snapshot.** A diff means the scorer's catalog moved — a different
+evidence-dated snapshot** — `snapshots/ora-checks-2026-11-30.json` and
+`snapshots/ora-rules-v3-r22-2026-11-30.json` next to this file (compare
+`contractVersion`, `scoringRevision` and `rulesHash` first; then IDs, `tier`,
+`maxScore`). When a refresh lands, add the new snapshot rather than
+overwriting the old one. A diff means the scorer's catalog moved — a different
 event from a site regressing, and having both snapshots is the only way to tell
 them apart afterwards.
 
@@ -151,7 +161,8 @@ diff alone.
 | **`ietf-wg-draft`** | IETF WG-adopted Internet-Draft, Standards Track | likely to land, syntax may still move. Safe to implement; re-verify on a version bump |
 | **`individual-i-d`** | Internet-Draft with **no** WG adoption | one author's proposal. May expire. Implement only if the scorer requires it |
 | **`w3c-cg-draft`** | W3C **Community** Group report | not a W3C Recommendation and not on the Rec track. A CG is any group of members, not a chartered WG |
-| **`vendor-convention`** | published spec from one vendor or foundation | the majority of this file. Real and widely implemented, but nobody has ratified it |
+| **`consortium-spec`** | published spec governed by a multi-vendor foundation or council — Agentic AI Foundation / Linux Foundation (MCP and its extensions, A2A, AI Catalog, AGENTS.md, x402), OpenAPI Initiative, FIDO Alliance (AP2), the UCP council | not a standards body, but no single vendor can change it alone. Versioned and governed; re-verify on a version bump |
+| **`vendor-convention`** | published spec from one vendor (or one project) | real and widely implemented, but one party can change it without notice |
 | **`scanner-opinion`** | no external spec at all | the scorer's product judgement. `specUrl` is `null` in the Ora catalog. It can change without notice and there is nothing to appeal to |
 
 Two traps this field exists to expose:
@@ -170,9 +181,10 @@ Two traps this field exists to expose:
   Serve both.
 
 No ratified "agent readiness" standard exists — IETF, W3C, ISO and NIST were
-all checked on 2026-09-04 and none defines it. What exists is ratified RFCs used
-as building blocks, WG drafts above them, CG drafts above those, and vendor
-conventions on top. Full survey with URLs and page dates:
+all checked on 2026-09-04 and none defines it (re-checked 2026-11-30: the IETF
+chartered the DAWN WG for agent discovery, but it has adopted no draft yet).
+What exists is ratified RFCs used as building blocks, WG drafts above them, CG
+drafts and consortium specs above those, and vendor conventions on top. Full survey with URLs and page dates:
 `specs/002-skill-review-and-standards/evidence/standards-landscape-2026-09-04.md`.
 
 ---
@@ -252,9 +264,10 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **scanner:** is-agentic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
-- **status:** `vendor-convention` — llmstxt.org v2 — Answer.AI, self-described as open for community input
-- **observes:** `/llms.txt` (and `/llms-full.txt`)
-- **pass:** present and llmstxt.org-v2 compliant — required H1 naming the project, `>` blockquote summary, optional free markdown, H2-delimited link sections, absolute `.md`-linked entries with descriptions
+- **status:** `vendor-convention` — llmstxt.org v2.1 (2026-11) — Answer.AI, self-described as open for community input. `llms-full.txt` is an ecosystem convention, not part of the spec
+- **observes:** `/llms.txt` or `/.well-known/llms.txt` (Ora `llms-txt-exists`, required: ≥100 characters of real content, not an HTML page), and `/llms-full.txt`
+- **pass:** present and llmstxt.org-v2.1 compliant — required H1 naming the project, `>` blockquote summary, optional free markdown (H3+ subheadings allowed), H2-delimited link sections (each may open with a one-paragraph summary), `.md`-linked entries with descriptions. v2.1 allows relative links when the top section carries a `Base URL:` line; absolute URLs remain valid. The "Optional" section was dropped from the spec in v2.1. v2 discovery: `rel="describedby"` → llms.txt and `rel="alternate" type="text/markdown"` → a page's markdown, as `<link>` or `Link:` header
+- **evidence weight:** low. No major AI vendor documents consuming llms.txt; Google says no special AI files are needed; Ahrefs (May 2026, 137K domains) found ~97% of llms.txt files got zero requests in a month. Cheap to ship, but say so in the report rather than presenting it as a ranking lever
 - **evidence_cmd:** `curl -sI https://$HOST/llms.txt | grep -i content-type` and `curl -s https://$HOST/llms.txt | head -5`
 - **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:164-200`); playbook-generic.md
 - source: agent-readiness-audit/SKILL.md:L64-65,410-418 (via evidence/audit-skill-alignment.md:21); evidence/scanner-docs.md:305-313; evidence/reference-branch-recipes.md:164-200
@@ -263,7 +276,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **scanner:** is-agentic
 - **tier:** recommended, same pool
 - **weight:** runtime data
-- **status:** `scanner-opinion` — AGENTS.md is a vendor convention with "no required fields"; the "When to use this" criterion is Ora’s
+- **status:** `scanner-opinion` — AGENTS.md is a `consortium-spec` (Agentic AI Foundation) with "no required fields"; the "When to use this" criterion is Ora’s
 - **observes:** an agent-instruction file (llms.txt or a dedicated file, e.g. under `/.well-known/agent-skills/`)
 - **pass:** explicit when-to-use guidance naming best-fit use cases; audit skill's version of the same check requires a literal `## When to use this` section naming concrete jobs, the exact endpoint, and what the site is *not* for — generic marketing copy scores zero. Currently partial on the reference site.
 - **evidence_cmd:** `curl -s https://$HOST/llms.txt | grep -A6 "When to use"`
@@ -289,6 +302,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **status:** **`rfc`** — RFC 9309 (the syntax); the AI-crawler UA list itself is vendor convention
 - **observes:** named AI crawler `User-agent` rules in `/robots.txt`, plus whether CDN bot protection overrides them
 - **pass:** the ten named crawlers allowed (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, Claude-SearchBot, PerplexityBot, Perplexity-User, Google-Extended, Applebot-Extended) **and** CDN-level bot protection (e.g. Cloudflare "Block AI Scrapers"/Bot Fight Mode) checked separately so it does not silently override robots.txt
+- **note (2026-11-30):** `bot-detection` / `agent-crawler-reachability` (Ora, score gate) test the four agents that act for users and search — ChatGPT-User, OAI-SearchBot, Claude-User, PerplexityBot — through the WAF as well as robots.txt. Newer vendor tokens worth a policy decision, not required by any check: `Claude-Agent` (Anthropic-hosted browsers), `Google-Agent`, `OAI-AdsBot`, `MistralAI-Index`, `MistralAI-Training`, `MistralAI-User`, `Amzn-SearchBot`, `Amzn-User`, `meta-webindexer`, `Google-GeminiNotebook` (`Google-NotebookLM` is legacy). User-initiated fetchers at OpenAI, Google, Perplexity, Meta and Amazon may ignore robots.txt by vendor policy; Anthropic's and Mistral's follow it
 - **evidence_cmd:** `curl -s https://$HOST/robots.txt | grep -iA3 'gptbot\|claudebot\|perplexitybot'`
 - **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:102-129`); playbook-generic.md
 - **note:** distinct from isitagentready's own `robotsTxtAiRules` check below — overlapping subject, separate scanner/ID.
@@ -298,7 +312,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **scanner:** is-agentic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
-- **status:** `vendor-convention` — OpenAPI Specification v3.2.0 (Linux Foundation)
+- **status:** `consortium-spec` — OpenAPI Specification 3.2.x (3.2.1, 2026-09-10; OpenAPI Initiative, Linux Foundation)
 - **observes:** presence and linkage of an OpenAPI document
 - **pass:** OpenAPI 3.1 at `/openapi.json`, linked from `<head>` via `rel="service-desc"`, from `/llms.txt`, and from `/.well-known/api-catalog`
 - **evidence_cmd:** `curl -s https://$HOST/openapi.json | python3 -m json.tool > /dev/null && echo valid`
@@ -320,7 +334,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **scanner:** is-agentic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
-- **status:** `vendor-convention` — OpenAPI v3.2.0
+- **status:** `consortium-spec` — OpenAPI 3.2.x (OpenAPI Initiative)
 - **observes:** the OpenAPI operation objects
 - **pass:** every operation has a unique `operationId`, a `description`, typed parameters, and a response schema
 - **evidence_cmd:** `curl -s https://$HOST/openapi.json | jq '[.paths[][] | {operationId, description}]'`
@@ -331,7 +345,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **scanner:** is-agentic
 - **tier:** recommended, same pool
 - **weight:** runtime data
-- **status:** `vendor-convention` — OpenAPI v3.2.0
+- **status:** `consortium-spec` — OpenAPI 3.2.x (OpenAPI Initiative)
 - **observes:** the same OpenAPI operation objects as `api-schema-analysis`
 - **pass:** operations carry unique `operationId`s, typed schemas, and descriptions good enough for direct LLM tool-definition conversion. Live evidence recorded a real partial on the reference site: "4/4 operationIds, 2/4 typed schemas."
 - **evidence_cmd:** `curl -s https://$HOST/openapi.json | jq '[.paths[][] | select(.operationId!=null)] | length'`
@@ -387,7 +401,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **scanner:** is-agentic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
-- **status:** `vendor-convention` — MCP spec 2026-07-28 (Agentic AI Foundation). Server cards are the SEP-2127 extension (Final, merged 2026-10-06)
+- **status:** `consortium-spec` — MCP spec 2026-07-28 (Agentic AI Foundation). Server cards are the SEP-2127 extension (Final, merged 2026-10-06)
 - **observes:** an MCP server or manifest. Ora catalog 2026-11-30: `required`, `maxScore` 10; Streamable HTTP transport for full score. The card itself is a separate Ora check, `mcp-server-card` (emerging, bonus): a card at `<mcp-url>/server-card` or listed in `/.well-known/ai-catalog.json`; Ora still reads `/.well-known/mcp/server-card.json` for a single-server site but says the extension does not recommend it
 - **pass:** a reachable MCP server; card discoverable through the catalog or the legacy path
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/ai-catalog.json | jq '.entries[] | select(.type=="application/mcp-server-card+json") | .url // "inline"'` then fetch that URL; legacy: `curl -s https://$HOST/.well-known/mcp/server-card.json | python3 -m json.tool > /dev/null && echo valid`
@@ -399,7 +413,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **scanner:** is-agentic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
-- **status:** `vendor-convention` — two specs now, two paths. ARD v0.91 (ards-project): `/.well-known/ard.json` plus `rel="ard"` (HTML `<link>` or HTTP `Link`). AI Catalog v0.9 RC (Agent-Card, Linux Foundation): `/.well-known/ai-catalog.json`, which ARD now calls its *predecessor*
+- **status:** `vendor-convention` (ARD) / `consortium-spec` (AI Catalog) — two specs now, two paths. ARD v0.91 (ards-project): `/.well-known/ard.json` plus `rel="ard"` (HTML `<link>` or HTTP `Link`). AI Catalog v0.9 RC (Agent-Card, Linux Foundation): `/.well-known/ai-catalog.json`, which ARD now calls its *predecessor*
 - **observes:** Ora catalog 2026-11-30 splits this into `ard-catalog` (required, discovery, `maxScore` 1: `/.well-known/ard.json` or a `rel="ard"` link; legacy `ai-catalog.json` still read), `ard-entries-valid` (recommended, `maxScore` 2: every entry has a domain-anchored `urn:air` identifier, `displayName`, media `type`, and exactly one of `url`/`data`), and `ai-catalog-published` (emerging, bonus: a valid catalog at `/.well-known/ai-catalog.json`)
 - **pass:** `ard.json` present with valid entries, **and** `ai-catalog.json` present for the bonus and for isitagentready's `ard`
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/ard.json | jq '.entries | length'`; `curl -sI https://$HOST/ | grep -i 'rel="ard"'`; `curl -s https://$HOST/.well-known/ai-catalog.json | jq '{specVersion, n: (.entries|length)}'`
@@ -502,7 +516,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **scanner:** is-agentic
 - **tier:** recommended, same pool
 - **weight:** runtime data
-- **status:** `vendor-convention` — OpenAPI v3.2.0
+- **status:** `consortium-spec` — OpenAPI 3.2.x (OpenAPI Initiative)
 - **observes:** discoverability and homepage linkage of API documentation
 - **pass:** API docs exist at a discoverable URL (`/docs`, `/api`, `/developers`) **and** are linked from the homepage. Live evidence recorded a real partial on the reference site: "found at /developers but not linked from homepage."
 - **evidence_cmd:** `curl -s https://$HOST/ | grep -o 'href="/developers"'`
@@ -723,7 +737,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **category:** discovery
 - **spec:** SEP-2127 MCP Server Cards (Final, merged 2026-10-06); the scanner still cites SEP-1649
 - **tier / weight:** none
-- **status:** `vendor-convention` — MCP extension `io.modelcontextprotocol/server-card` (SEP-2127, Final). The path this scanner reads is the pre-SEP legacy one
+- **status:** `consortium-spec` — MCP extension `io.modelcontextprotocol/server-card` (SEP-2127, Final). The path this scanner reads is the pre-SEP legacy one
 - **observes:** `/.well-known/mcp/server-card.json`, `/.well-known/mcp/server-cards.json` or `/.well-known/mcp.json`
 - **pass:** a valid card with `serverInfo.name` or a flat `name`
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/mcp/server-card.json`
@@ -736,7 +750,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **category:** discovery — excluded from the bundle's default "All Checks" preset (though observed running server-side on a bare scan anyway)
 - **spec:** a2a-protocol.org
 - **tier / weight:** none
-- **status:** `vendor-convention` — A2A v1.0 (Agentic AI Foundation hosted project since 2026-08-17)
+- **status:** `consortium-spec` — A2A v1.0 (Agentic AI Foundation hosted project since 2026-08-17)
 - **observes:** `/.well-known/agent-card.json`
 - **pass:** `name`, `version` and `supportedInterfaces` present (scanner criterion, 2026-11-30); the v1.0 spec also requires `description`, `capabilities`, `defaultInputModes`, `defaultOutputModes`, `skills`. Also checks the AP2 extension. Reference site.org passes: "Reference site Marketplace Assistant" v1.0.0.
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/agent-card.json`
@@ -785,7 +799,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **category:** commerce — scored only when the scan detects e-commerce signals; `neutral` otherwise
 - **spec:** x402.org; x402 v2 (x402-foundation/x402 `specs/x402-specification-v2.md`)
 - **tier / weight:** none
-- **status:** `vendor-convention` — x402 Foundation (Linux Foundation). `/.well-known/x402` comes only from draft-hawkins-x402-dns-discovery, an `individual-i-d`; the scanner does not read it
+- **status:** `consortium-spec` — x402 Foundation (Linux Foundation). `/.well-known/x402` comes only from draft-hawkins-x402-dns-discovery, an `individual-i-d`; the scanner does not read it
 - **observes:** API routes answering HTTP 402 with valid x402 payment headers
 - **pass:** a 402 with a base64 `PAYMENT-REQUIRED` header (`x402Version: 2`, `resource`, `accepts`)
 - **evidence_cmd:** `curl -si <a known paid route> | grep -i '^payment-required'` — needs a paid URL from the user; there is no site-wide discovery file to probe
@@ -809,7 +823,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **category:** commerce — scored only when e-commerce signals are detected
 - **spec:** ucp.dev
 - **tier / weight:** none
-- **status:** `vendor-convention` — UCP (Google-led governing council); the spec defines `/.well-known/ucp`
+- **status:** `consortium-spec` — UCP (Google-led governing council); the spec defines `/.well-known/ucp`
 - **observes:** `/.well-known/ucp`
 - **pass:** scanner text: "exists with protocol_version and services". The ucp.dev spec's fields are `ucp.version` (dated, e.g. `2026-08-25`), `ucp.services`, `ucp.payment_handlers`, plus top-level `keys[]`; Ora's `ucp-support` follows the spec. Build to ucp.dev; how isitagentready scores a spec-correct profile is NOT VERIFIED
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/ucp | jq '{v: .ucp.version, services: (.ucp.services|keys?), handlers: (.ucp.payment_handlers|length?)}'`
@@ -833,7 +847,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **category:** commerce — scored only when e-commerce signals are detected; excluded from the default preset like `a2aAgentCard`
 - **spec:** ap2-protocol.org — an extension declared inside the A2A Agent Card
 - **tier / weight:** none
-- **status:** `vendor-convention` — AP2 v0.2, donated by Google to the FIDO Alliance (April 2026). No other site artifact exists
+- **status:** `consortium-spec` — AP2 v0.2, donated by Google to the FIDO Alliance (April 2026). No other site artifact exists
 - **observes:** an AP2 extension, with role information, in `/.well-known/agent-card.json`
 - **pass:** "A2A Agent Card includes an AP2 extension with role information" (merchant, shopper, …)
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/agent-card.json | jq '.capabilities.extensions // "absent"'` — the exact extension URI is NOT VERIFIED; read the scan's `message`

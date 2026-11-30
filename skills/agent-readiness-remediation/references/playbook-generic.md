@@ -90,13 +90,45 @@ ten AI crawlers the checks look for by exact literal token —
 `Claude-SearchBot`, `PerplexityBot`, `Perplexity-User`, `Google-Extended`,
 `Applebot-Extended` — with `Allow: /`; one or more `Content-Signal:`
 directive lines (contentsignals.org / draft-romm-aipref-contentsignals
-convention — `search=`, `ai-input=`, `ai-train=`, each `yes` or `no`); and a
+convention — `search=`, `ai-input=`, `ai-train=`, each `yes` or `no`); an
+AI-training preference group if the user opts out (below); and a
 `Sitemap:` line pointing at the absolute canonical `sitemap.xml` URL.
 
 > **The three `Content-Signal` values are a REQUIRED user input, never a
 > default.** `ai-train=yes` grants permission to train on the user's content —
 > a licensing decision they make, not one a recipe makes for them. Phase 2
 > collects all three (SKILL.md, "Required business inputs").
+
+**AI-training preference group (`__usage_ai-training`)** — also a REQUIRED
+user input, asked together with `ai-train=`. It is a separate robots.txt group
+from draft-kelley-aipref-training-preference-signal (`individual-i-d`, -01,
+2026-11-16). Anthropic has honoured it since 2026-10-30; Google says it will
+support it in early 2027; Bing announced support from 2027-02-01. To opt out
+of training:
+
+```
+User-Agent: __usage_ai-training
+Disallow: /
+```
+
+Allow is the default, so a site that permits training needs no group. The
+group must agree with the training crawlers' own groups: `User-agent: *`
+does **not** cover it, and Anthropic says a rule naming `ClaudeBot` takes
+precedence over it. A `ClaudeBot` `Allow: /` added for scanner credit
+therefore re-grants training to Anthropic. If the user opts out, keep the
+named training crawlers (`GPTBot`, `ClaudeBot`, `Google-Extended`,
+`Applebot-Extended`) consistent with that choice, and accept the partial
+credit on `ai-crawler-access` / `robotsTxtAiRules` as the cost of the
+decision.
+
+**Other crawler tokens** (2026-11-30, from each vendor's own docs). None is
+required by a check; include them only per the user's AI-crawler policy:
+`Claude-Agent`, `Google-Agent`, `OAI-AdsBot`, `MistralAI-Index`,
+`MistralAI-Training`, `MistralAI-User`, `Amzn-SearchBot`, `Amzn-User`,
+`meta-webindexer`, `Google-GeminiNotebook` (replaces the legacy
+`Google-NotebookLM`). User-initiated fetchers at OpenAI, Google, Perplexity,
+Meta and Amazon may ignore robots.txt by vendor policy, so a robots.txt block
+on them is not a reliable control — say so if the user asks for one.
 
 **Adaptation:** on any static-file host, a plain-text `robots.txt` at the
 site root is sufficient — no server logic required — as long as its content
@@ -125,6 +157,11 @@ computed at request time, or the static host truly cannot serve a
 - Once markdown-negotiation internal rewrite targets exist (§11), disallow
   their path prefix here — otherwise they become duplicate-content crawl
   targets alongside the canonical HTML page.
+- Bing stops reading `noarchive` / `nocache` as AI preferences on
+  2027-03-01. Sites relying on them for Bing/Copilot should add
+  `<meta name="Bingbot" content="ai-training:disallow">` (and/or
+  `ai-grounding:disallow`, or `X-Robots-Tag: Bingbot: …`). Do not remove
+  `noarchive`: Amazon still reads it as its training opt-out.
 
 source: references/check-contracts.md:146-166,388-397,444-464; specs/001-agent-remediation-skill/evidence/scanner-docs.md:191,204,209-210
 
@@ -135,18 +172,26 @@ source: references/check-contracts.md:146-166,388-397,444-464; specs/001-agent-r
 **Checks:** `llms-txt`, `agent-instruction`
 
 **What any stack must serve:** `GET /llms.txt` → `200`, a markdown file per
-llmstxt.org's spec shape: it MUST begin with an H1 naming the project (`#
-<Name>`), immediately followed by a `>` blockquote one-paragraph summary,
-then optional free markdown, then zero-or-more H2-delimited sections of
-markdown link lists (`- [name](absolute-url): notes`), with an optional final
-"Optional" H2 marking skippable/secondary links. For `agent-instruction`
+llmstxt.org's spec shape (v2.1, November 2026): it MUST begin with an H1
+naming the project (`# <Name>`), immediately followed by a `>` blockquote
+one-paragraph summary, then optional free markdown (H3+ subheadings allowed),
+then zero-or-more H2-delimited sections of markdown link lists
+(`- [name](url): notes`), each section optionally opening with a one-paragraph
+summary. v2.1 dropped the old "Optional" H2 convention — use ordinary
+descriptive section headings. Advertise the file per v2: a
+`Link: </llms.txt>; rel="describedby"` header (or `<link rel="describedby">`),
+and `rel="alternate" type="text/markdown"` on each page that has a markdown
+version. For `agent-instruction`
 credit, include a literal `## When to use this` H2 naming concrete agent
 use-cases AND explicit non-goals ("not the right place for…") — generic
-marketing copy scores zero even if the rest of the file validates. Every link
-must be a fully-qualified absolute URL on the canonical host. Serve
+marketing copy scores zero even if the rest of the file validates. Use
+fully-qualified absolute URLs on the canonical host: v2.1 permits relative
+links when the top section carries a `Base URL: https://…/` line, but
+absolute links survive being copied, mirrored or pasted into a prompt, and
+scanners predating v2.1 may not resolve relative ones. Serve
 `/llms-full.txt` as a companion carrying the same content plus the full
-verbatim readable copy of every main page (not a paraphrase), for the
-full-content variant this check also considers.
+verbatim readable copy of every main page (not a paraphrase) — an ecosystem
+convention, not part of the llmstxt.org spec, that is-agentic also reads.
 
 **Adaptation:** any static-file host can serve both files verbatim from the
 project's public/static root with zero server logic. Only add generation
@@ -160,8 +205,13 @@ cache, so the files don't drift stale relative to the live pages.
   matches — equivalent prose under a different heading does not earn credit.
 - A thin or paraphrased `llms-full.txt` relative to the live HTML reads as a
   stale or low-effort variant, not a genuine full-content companion.
-- Relative links break some agent-side parsers; always build every URL from
-  one shared canonical-host value, never a second hardcoded host string.
+- Relative links without a `Base URL:` line break when the file is read
+  anywhere but its own host; build every URL from one shared canonical-host
+  value, never a second hardcoded host string.
+- Measured uptake is low: no major AI vendor documents reading llms.txt, and
+  Ahrefs (May 2026) found ~97% of files got no requests in a month. Ship it
+  because it is cheap and scored, not as a ranking lever, and tell the user
+  so.
 - Advertise every new machine-readable surface here the moment it ships (an
   OpenAPI document, an agent-skills index, markdown negotiation) — this file
   goes stale fast otherwise, and nothing enforces it at build time.
@@ -337,12 +387,17 @@ source: references/check-contracts.md:545-554; specs/001-agent-remediation-skill
 
 **What any stack must serve:**
 
-**(a) `/.well-known/agent-card.json`** (a2a-protocol.org): `{protocolVersion,
-name, version, description (states capabilities AND explicit non-goals),
-url:<A2A endpoint>, preferredTransport, supportedInterfaces, provider,
-capabilities:{streaming, pushNotifications, stateTransitionHistory},
+**(a) `/.well-known/agent-card.json`** (A2A v1.0, a2a-protocol.org): `{name,
+version, description (states capabilities AND explicit non-goals),
+supportedInterfaces:[{url:<A2A endpoint>, protocolBinding:"JSONRPC",
+protocolVersion:"1.0"}], provider, capabilities:{streaming, pushNotifications},
 defaultInputModes/defaultOutputModes, skills:[{id, name, description, tags,
-examples}]}`, `Access-Control-Allow-Origin: *`. Satisfies `a2aAgentCard`; an
+examples}]}`, `Access-Control-Allow-Origin: *`. Required in v1.0: `name`,
+`description`, `supportedInterfaces`, `version`, `capabilities`,
+`defaultInputModes`, `defaultOutputModes`, `skills`. The v0.3 top-level
+`protocolVersion`, `url` and `preferredTransport` moved into
+`supportedInterfaces[]` (first entry = preferred), and
+`stateTransitionHistory` is gone. Satisfies `a2aAgentCard`; an
 optional nested AP2 declaration satisfies `ap2` only when the site actually
 has a commerce surface (§17).
 

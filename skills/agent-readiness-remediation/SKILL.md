@@ -141,6 +141,10 @@ them, because each one blocks a specific check:
   address, or city/country only. Publishing an address is a disclosure
   decision; ship with the field omitted and the gap recorded rather than
   inventing one.
+- **AI-training opt-out** (`User-Agent: __usage_ai-training` / `Disallow: /`)
+  — ask with `ai-train=`, and keep the answers consistent. Honoured by
+  Anthropic now and announced by Google and Bing for 2027; a named
+  `ClaudeBot` rule overrides it (playbook-generic.md §1).
 - **AI-crawler policy** — which of the named crawlers are allowed. Do not
   assume the playbook's ten-crawler allow-list is what they want.
 - **Legal/policy copy** for `trust-anchors` `/privacy`. You draft `/about` and

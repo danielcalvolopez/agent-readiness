@@ -128,6 +128,13 @@ def mcp_cards(catalog_body):
 out["mcp_server_cards"] = mcp_cards(get(base + "/.well-known/ai-catalog.json")[2]) \
     if out["files"]["/.well-known/ai-catalog.json"]["status"] == 200 else []
 
+# Which tokens robots.txt names. `__usage_ai-training` is its own group;
+# `User-agent: *` does not cover it.
+rst, _, rbody = get(base + "/robots.txt")
+uas = re.findall(r"(?im)^\s*user-agent\s*:\s*(\S+)", rbody.decode("utf-8", "replace")) if rst == 200 else []
+out["robots_user_agents"] = sorted(set(uas), key=str.lower)
+out["robots_training_signal_group"] = any(u.lower() == "__usage_ai-training" for u in uas)
+
 out["reachable"] = st != 0
 print(json.dumps(out, indent=2))
 sys.exit(0 if out["reachable"] else 2)

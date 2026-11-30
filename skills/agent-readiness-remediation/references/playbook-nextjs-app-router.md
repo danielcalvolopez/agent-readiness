@@ -206,12 +206,18 @@ const AI_CRAWLERS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Cl
 // grants permission to train on the user's content: a licensing decision, not a
 // header. Phase 2 collects all three (see SKILL.md, "Required business inputs").
 const CONTENT_SIGNAL = "Content-Signal: search=<ask>, ai-input=<ask>, ai-train=<ask>"
+// REQUIRED USER INPUT — true only if the user opts out of AI training
+// (playbook-generic.md §1, `__usage_ai-training`). Keep it consistent with
+// AI_CRAWLERS: a ClaudeBot Allow overrides this group for Anthropic.
+const OPT_OUT_OF_TRAINING: boolean = <ask>
 const RULES = ["Allow: /", "Disallow: /api/", "Disallow: /md/"]
 function group(userAgents: string[]) {
   return [...userAgents.map(ua => `User-Agent: ${ua}`), CONTENT_SIGNAL, ...RULES].join("\n")
 }
 export function GET(): Response {
-  const body = [group(["*"]), group(AI_CRAWLERS), `Sitemap: ${absoluteUrl("/sitemap.xml")}`].join("\n\n")
+  const groups = [group(["*"]), group(AI_CRAWLERS)]
+  if (OPT_OUT_OF_TRAINING) groups.push("User-Agent: __usage_ai-training\nDisallow: /")
+  const body = [...groups, `Sitemap: ${absoluteUrl("/sitemap.xml")}`].join("\n\n")
   return new Response(`${body}\n`, { headers: { "content-type": "text/plain; charset=utf-8" } })
 }
 ```
@@ -230,7 +236,7 @@ export function GET(): Response {
   "Block AI Scrapers"/Bot Fight Mode) silently overrides these rules —
   robots.txt correctness does not guarantee the CDN honors it.
 
-**Verification:** `curl -s http://localhost:3000/robots.txt` → both `User-Agent` groups present, `Content-Signal:` lines present, `Sitemap: https://www.example.com/sitemap.xml` present.
+**Verification:** `curl -s http://localhost:3000/robots.txt` → both `User-Agent` groups present (plus the `__usage_ai-training` group when opted out), `Content-Signal:` lines present, `Sitemap: https://www.example.com/sitemap.xml` present.
 
 source: a48a3df, 4cbfe56, 06c1bcf; agent-readiness:src/app/robots.txt/route.ts; evidence/reference-branch-recipes.md:102-130
 
@@ -846,8 +852,8 @@ source: af76e44, 7f69281; agent-readiness:public/.well-known/agent-skills/index.
 ## 15. `a2aAgentCard` — A2A endpoint + agent-card.json
 
 **Recipe:**
-- Serve `public/.well-known/agent-card.json` (a2a-protocol.org v0.3.0):
-  `{ protocolVersion: "0.3.0", name, version, description (states capabilities AND non-goals), url: ".../api/a2a", preferredTransport: "JSONRPC", supportedInterfaces: [...], provider, capabilities: {streaming:false, pushNotifications:false, stateTransitionHistory:false}, defaultInputModes/defaultOutputModes: ["text/plain"], skills: [{id, name, description, tags, examples}] }`
+- Serve `public/.well-known/agent-card.json` (A2A v1.0; field rules in playbook-generic.md §7a):
+  `{ name, version, description (states capabilities AND non-goals), supportedInterfaces: [{ url: "https://www.example.com/api/a2a", protocolBinding: "JSONRPC", protocolVersion: "1.0" }], provider, capabilities: {streaming:false, pushNotifications:false}, defaultInputModes/defaultOutputModes: ["text/plain"], skills: [{id, name, description, tags, examples}] }`
   with `Access-Control-Allow-Origin: *`.
 - Implement `src/app/api/a2a/route.ts` as JSON-RPC 2.0 supporting only
   `message/send`, reusing the site's existing guardrailed system prompt.

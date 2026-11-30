@@ -56,7 +56,8 @@ curl -s https://ora.ai/api/ranker/releases/3/rules   # scoring formula; store it
 ```
 
 Store the raw body in the baseline artifact's `ora_catalog` (step 5a) and diff
-it against the last stored snapshot. It answers three things the report API
+it against the last stored snapshot (or, on a first run, the dated one in
+`agent-readiness-remediation/references/snapshots/`). It answers three things the report API
 cannot: the fix text and weight for a check ID you have no contract for, which
 checks are `applicability`-excluded for this target, and — via `specUrl` —
 whether a check rests on a real spec or is a scanner opinion. A catalog diff
