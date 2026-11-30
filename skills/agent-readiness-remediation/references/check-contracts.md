@@ -193,7 +193,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - **weight:** runtime data
 - **status:** **`rfc`** — RFC 9110 (content negotiation), RFC 7763 (`text/markdown`)
 - **observes:** response to `Accept: text/markdown` on negotiated page paths, and to an unsupported explicit `Accept`
-- **pass:** four criteria — serves `text/markdown` for `Accept: text/markdown`; `Vary: Accept` is **appended**, never overwrites Next's own `Vary` values; `406` for a genuinely unsupported explicit type; q-values honored
+- **pass:** four criteria — serves `text/markdown` for `Accept: text/markdown`; `Vary: Accept` is **appended**, never overwrites `Vary` values the framework or host already sets; `406` for a genuinely unsupported explicit type; q-values honored
 - **evidence_cmd:** `curl -sI -H "Accept: text/markdown" https://$HOST/ | grep -i 'content-type\|vary'` and `curl -s -o /dev/null -w "%{http_code}" -H "Accept: application/vnd.nonexistent" https://$HOST/`
 - **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:273-362`); playbook-generic.md
 - **note:** distinct from isitagentready's own `markdownNegotiation` check below — same underlying behavior, different scanner/ID/scoring; one implementation typically satisfies both.
@@ -554,7 +554,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** HTTP `Link` response headers
 - **pass:** agent-useful relations present — the reference site passes with `api-catalog`, `service-desc`, `describedby`
 - **evidence_cmd:** `curl -sI https://$HOST/ | grep -i '^link:'`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:447-473`, `next.config.ts headers()`)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:447-473`, `next.config.ts headers()`); playbook-generic.md §5
 - source: evidence/scanner-docs.md:191,206
 
 ### dnsAid
@@ -579,7 +579,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** response to `Accept: text/markdown`
 - **pass:** "Site supports Markdown for Agents" — server responds `Content-Type: text/markdown; charset=utf-8` with `Vary: Accept`
 - **evidence_cmd:** `curl -sI -H "Accept: text/markdown" https://$HOST/ | grep -i content-type`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:273-362` — same implementation satisfies is-agentic's `markdown-negotiation-vary` above)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:273-362` — same implementation satisfies is-agentic's `markdown-negotiation-vary` above); playbook-generic.md §11
 - source: evidence/scanner-docs.md:191,208; evidence/scanner-docs.md:325-333 (acceptmarkdown.com spec detail)
 
 ### searchForAgents
@@ -604,7 +604,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** AI-crawler `User-agent` rules in robots.txt
 - **pass:** explicit rules for AI bots — the reference site passes with gptbot, chatgpt-user, google-extended, perplexitybot, applebot-extended
 - **evidence_cmd:** `curl -s https://$HOST/robots.txt | grep -iA2 gptbot`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:102-129`)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:102-129`); playbook-generic.md §1
 - source: evidence/scanner-docs.md:191,209
 
 ### contentSignals
@@ -616,7 +616,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** Content Signals policy line(s) in robots.txt
 - **pass:** signals present
 - **evidence_cmd:** `curl -s https://$HOST/robots.txt | grep -i content-signal`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:102-129`)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:102-129`); playbook-generic.md §1
 - source: evidence/scanner-docs.md:191,210
 
 ### webBotAuth
@@ -640,7 +640,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** `/.well-known/api-catalog`
 - **pass:** catalog found with ≥1 API listed
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/api-catalog`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:447-473`)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:447-473`); playbook-generic.md §5
 - source: evidence/scanner-docs.md:191,212
 
 ### oauthDiscovery
@@ -677,7 +677,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **pass:** the file must exist **and contain agent-registration markers**. The exact marker list is server-side and NOT VERIFIED.
 - **2026-09-01 caveat (do not skip this):** the live parser currently treats wording like "no registration required" as a **fail**, even when the file exists, returns `200`, and has the right `Content-Type`. Reference site.org is failing this exact way right now: "auth.md exists but does not describe agent registration," even though its shipped file's `## Registration` section literally says "No registration or API key is required." A file structured per the reference recipe's headings alone (`# auth.md`, `## Agent audience`, `## Registration`, `## Credential use`) is **not sufficient** if the registration section's wording doesn't read as describing a registration flow — treat this as a same-day regression against the reference recipe, not a fresh implementation, and confirm current parser behavior against a live scan before declaring this check fixed.
 - **evidence_cmd:** `curl -s https://$HOST/auth.md`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:477-487`) — flagged as needing a wording update, not a from-scratch build
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:477-487`) — flagged as needing a wording update, not a from-scratch build; playbook-generic.md §4
 - source: evidence/scanner-docs.md:191,215,286-299; specs/001-agent-remediation-skill/research.md:143-152 (D4); evidence/reference-branch-recipes.md:477-487
 
 ### mcpServerCard
@@ -689,7 +689,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** `/.well-known/mcp/server-card.json`
 - **pass:** card found
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/mcp/server-card.json`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:533-547`)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:533-547`); playbook-generic.md §7
 - **note:** same file as is-agentic's `mcp-server` check above.
 - source: evidence/scanner-docs.md:191,216
 
@@ -702,7 +702,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** `/.well-known/agent-card.json`
 - **pass:** valid AgentCard structure; also checks the AP2 extension. Reference site.org passes: "Reference site Marketplace Assistant" v1.0.0.
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/agent-card.json`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:516-530`)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:516-530`); playbook-generic.md §7
 - source: evidence/scanner-docs.md:191,195-200,217
 
 ### agentSkills
@@ -714,7 +714,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** `/.well-known/agent-skills/index.json`
 - **pass:** valid JSON index; detects spec version, counts skills, validates entries. Reference site.org passes: `skillCount 2`, `specVersion 0.2.0`, `v2ValidEntries true`.
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/agent-skills/index.json | python3 -m json.tool`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:490-513`)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:490-513`); playbook-generic.md §6
 - source: evidence/scanner-docs.md:191,218
 
 ### webMcp
@@ -726,7 +726,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** tools registered via `navigator.modelContext` at runtime (client-side JS API — not directly curl-observable)
 - **pass:** tools exposed; the reference site passes with `search_reference_news`, `ask_reference`
 - **evidence_cmd:** no reliable static probe — this check requires a JS-executing browser context; `curl -s https://$HOST/ | grep -o 'registerTool'` is only a weak static proxy for "the registration code shipped," not proof the tools actually register at runtime
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:533-547`)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:533-547`); playbook-generic.md §7
 - source: evidence/scanner-docs.md:191,219
 
 ### ard
@@ -738,7 +738,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** an ARD capability manifest
 - **pass:** manifest found — the reference site passes with 4 agentic resources listed
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/ai-catalog.json`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:447-473`)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:447-473`); playbook-generic.md §5
 - **note:** the reference implementation serves this from the same `/.well-known/ai-catalog.json` file that satisfies is-agentic's `ai-catalog` check above — one manifest, two scanners' checks.
 - source: evidence/scanner-docs.md:191,220
 
@@ -799,7 +799,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **observes:** an AP2 declaration within `/.well-known/agent-card.json`
 - **pass:** `neutral` on non-commerce sites
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/agent-card.json | jq '.ap2 // "absent"'`
-- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:516-530`, only if commerce is ever declared)
+- **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:516-530`, only if commerce is ever declared); playbook-generic.md §7
 - source: evidence/scanner-docs.md:191,195-200,225
 
 ---

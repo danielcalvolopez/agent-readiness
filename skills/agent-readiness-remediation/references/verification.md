@@ -80,6 +80,10 @@ grep -A2 '"<suspect-package>"' <lockfile>
 pnpm install --frozen-lockfile               # npm ci / yarn --immutable
 ```
 
+Commands here are JS examples; use the target's own package manager and its
+lockfile-strict install (`uv sync --frozen`, `BUNDLE_FROZEN=true bundle
+install`, `composer install`, and so on).
+
 Only if it still fails on untouched files is it a real pre-existing breakage —
 and then it is the user's, reported as a blocker, not something to fix inside
 an agent-readiness run. Confirm by stashing your changes and building clean.

@@ -302,8 +302,9 @@ commands and the measured host-drift data.
 
 1. **Find the preview host yourself** — from the commit SHA via the platform's
    deployment status, the branch alias, the platform CLI, or by deploying the
-   working tree (`npx vercel@latest deploy --yes`), which needs no commit,
-   push or branch and works in edit-only mode.
+   working tree (`npx vercel@latest deploy --yes`, Vercel targets only), which
+   needs no commit, push or branch and works in edit-only mode. Other hosts:
+   see the preview-gate file's non-Vercel note.
 2. **Confirm it answers `200` unauthenticated.** Anything else is
    `gate-unavailable`; lifting deployment protection is the user's call.
 3. **Scan the per-commit URL**, not the branch alias, so the scanner's per-host

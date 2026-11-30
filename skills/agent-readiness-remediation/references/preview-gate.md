@@ -55,6 +55,20 @@ Enterprise, or Pro with the Advanced Deployment Protection add-on.
 **Discover it; never ask the user to paste a URL.** Verified on a
 GitHub + Vercel target.
 
+**Not on Vercel?** Routes (b)–(d) are Vercel-only; never deploy a target to
+Vercel just to get a preview. Route (a) works for any platform that posts
+GitHub deployments, but the environment name varies, so list them before
+filtering:
+
+```bash
+gh api "repos/$REPO/deployments?sha=$SHA" --jq '.[].environment'
+```
+
+Otherwise use the target's own platform CLI or PR preview comment if it has
+one. With no per-commit public URL and no deploy route the target already
+uses, record `gate-unavailable: no preview route for <platform>` and go to
+phase 5.
+
 **a. Exact commit (preferred)** — ties the scan to the commit under review:
 
 ```bash
