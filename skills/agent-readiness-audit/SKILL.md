@@ -1,6 +1,6 @@
 ---
 name: "agent-readiness-audit"
-description: "Use when the user wants a site assessed for AI-agent readiness rather than changed — \"audit my site\", \"how agent-ready is X?\", \"is my site AI-crawlable / LLM-readable?\", \"why is my is-agentic score low?\", \"check my llms.txt\", or improving an Is Agentic / Ora / isitagentready score. Also use when checking AGENTS.md, robots.txt AI-crawler rules, Content-Signal, sitemap, JSON-LD, canonical correctness, trust-anchor pages, OpenAPI discoverability, markdown content negotiation (acceptmarkdown.com), agent-friendly 404s, or MCP discovery. Reports only — never edits the target codebase. To ship the fixes, use agent-readiness-remediation."
+description: "Use when the user wants a site assessed for AI-agent readiness rather than changed — \"audit my site\", \"how agent-ready is X?\", \"is my site AI-crawlable / LLM-readable?\", \"why is my is-agentic score low?\", \"check my llms.txt\", or improving an Is Agentic / Ora / isitagentready score. Also use when checking AGENTS.md, robots.txt AI-crawler rules, Content-Signal, sitemap, JSON-LD, canonical correctness, trust-anchor pages, OpenAPI discoverability, markdown content negotiation (acceptmarkdown.com), Search for Agents (/.well-known/search), agent-friendly 404s, or MCP discovery. Reports only — never edits the target codebase. To ship the fixes, use agent-readiness-remediation."
 ---
 
 # Agent readiness audit

@@ -7,7 +7,8 @@ description: >
   fix it" / "ok, go ahead" / "apply those" straight after an agent-readiness
   audit. Also use when adding or repairing llms.txt, AGENTS.md, robots.txt
   AI-crawler rules, Content-Signal, sitemap, JSON-LD or trust-anchor pages,
-  markdown content negotiation, agent-friendly 404s, RFC 9457 problem+json
+  markdown content negotiation, Search for Agents (/.well-known/search),
+  agent-friendly 404s, RFC 9457 problem+json
   errors, OpenAPI discoverability, or .well-known agent manifests, with the
   intent to ship them. Requires a baseline from agent-readiness-audit first;
   this skill WRITES code. For assessing only — "audit my site", "how

@@ -582,6 +582,19 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **playbooks:** playbook-nextjs-app-router.md (`evidence/reference-branch-recipes.md:273-362` — same implementation satisfies is-agentic's `markdown-negotiation-vary` above)
 - source: evidence/scanner-docs.md:191,208; evidence/scanner-docs.md:325-333 (acceptmarkdown.com spec detail)
 
+### searchForAgents
+- **scanner:** isitagentready
+- **category:** contentAccessibility
+- **spec:** Cloudflare "Search for Agents" (developers.cloudflare.com/ai-search/how-to/search-for-agents/; blog.cloudflare.com/search-for-agents). Optional `QUERY` method is RFC 10008.
+- **tier / weight:** none. The scanner's own skill says this check is "informational and does not affect the readiness level or score", yet a missing endpoint resolves to `fail`, not `neutral` (example.com, 2026-11-30). Build it for agents and for the all-green report. It will not raise `level`.
+- **status:** `vendor-convention`: Cloudflare product convention, no standards-track spec
+- **observes:** in order: (1) `<meta name="agent:endpoint">` in the HTML `<head>` of the scanned URL; (2) an `agent:` block in the YAML front-matter of `GET <url>` with `Accept: text/markdown`; (3) `GET /.well-known/search?q=about` with `Accept: text/markdown`. **Only (3) decides pass/fail**. (1) and (2) are reported as `details.advertised` / `details.markdownAdvertised`.
+- **pass:** `/.well-known/search?q=…` → `200` and the scanner can tell it from an ordinary page: `Content-Type: text/markdown` and/or an `Accept-Query` response header, and/or a body starting `# Search results for: "<query>"`. Ship all three if you support `QUERY`. If you don't, ship the first and the third and leave out `Accept-Query`. Pass message: `"Site offers Search for Agents, advertised in …"`. Fail: `check.searchForAgents.notFound` with `details.httpStatus`. An endpoint that is not ready returns a real error status (e.g. `503` + `Retry-After`), never an HTML page.
+- **advertisement (reported, not scored, ship anyway):** four meta tags `agent:instructions`, `agent:endpoint` (`https://$HOST/.well-known/search?q={query}`, where `{query}` is a literal placeholder), `agent:method` (`GET`), `agent:documentation`. The same four keys go under `agent:` in markdown front-matter when `markdownNegotiation` is implemented. The older key `search` is accepted in place of `endpoint`.
+- **evidence_cmd:** `curl -si -H "Accept: text/markdown" "https://$HOST/.well-known/search?q=about" | sed -n '1,/^\r$/p;/^#/{p;q}'`
+- **playbooks:** playbook-generic.md §19; playbook-nextjs-app-router.md §20
+- source: isitagentready.com/.well-known/agent-skills/search-for-agents/SKILL.md (fetched 2026-11-30); live scans of developers.cloudflare.com (pass) and example.com (fail), 2026-11-30
+
 ### robotsTxtAiRules
 - **scanner:** isitagentready
 - **category:** botAccessControl

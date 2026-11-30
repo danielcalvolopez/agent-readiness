@@ -80,9 +80,11 @@ curl -s -X POST https://isitagentready.com/api/scan \
 It scores a **level**, not a percentage: `level` (int), `levelName`,
 `nextLevel: {target, name, requirements[]}`. Per-check results live under
 `checks.<category>.<checkId>` across five categories — `discoverability`,
-`contentAccessibility`, `botAccessControl`, `discovery`, `commerce` — 22 checks
-total. Each check is `pass` / `fail` / `neutral`; **`neutral` is excluded from
-the denominator**, and there are no tiers and no weights.
+`contentAccessibility`, `botAccessControl`, `discovery`, `commerce` — 24 checks
+total as of 2026-11-30 (`contentAccessibility` gained `searchForAgents`,
+`discovery` gained `personalAgentProtocol`). Each check is `pass` / `fail` / `neutral`; **`neutral` is excluded from
+the denominator**, and there are no tiers and no weights. `searchForAgents` is
+informational per the scanner's own skill: it can `fail` without moving `level`.
 
 `isCommerce` (bool) and `commerceSignals[]` decide whether the `commerce`
 category counts at all. On a site with no commerce surface it never does —
