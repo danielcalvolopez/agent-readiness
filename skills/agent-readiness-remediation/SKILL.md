@@ -112,7 +112,9 @@ Product decisions, not code fixes — ask, never implement unasked: `cli-tool`
 (publishing an official CLI/SDK), `mcp-server` / `mcpServerCard` / `webMcp`
 (running an MCP surface), `a2aAgentCard`, `oauth-support` (operating an
 authorization server), `onboarding-friction` (changing how customers sign up),
-and the commerce family (`x402`, `mpp`, `ucp`, `acp`, `ap2`). Commerce checks are excluded from scoring on a
+`searchForAgents` (running a site-search API: a Cloudflare convention that
+never moves `level`, so recommend `accepted-gap` unless the user wants the
+endpoint or an all-green report), and the commerce family (`x402`, `mpp`, `ucp`, `acp`, `ap2`). Commerce checks are excluded from scoring on a
 site with no commerce surface — never build a payments surface to clear one.
 Externally-indexed checks (`brand-search-accuracy`, `agentic-search-specific`)
 are `slow-moving`, not loop targets. Nothing leaves `accepted-gap` without a
@@ -124,7 +126,7 @@ reinvents the grouping and no input gets skipped because it did not come up:
 
 | # | Group | What you are asking |
 |---|---|---|
-| 1 | **Product surfaces** | `cli-tool`, `mcp-server` / `mcpServerCard` / `webMcp`, `a2aAgentCard`, `oauth-support`, `onboarding-friction` — each needs a product that does not exist yet. One decision per surface, not per check. |
+| 1 | **Product surfaces** | `cli-tool`, `mcp-server` / `mcpServerCard` / `webMcp`, `a2aAgentCard`, `oauth-support`, `onboarding-friction`, `searchForAgents` — each needs a product that does not exist yet. One decision per surface, not per check. |
 | 2 | **Commerce** | `x402`, `mpp`, `ucp`, `acp`, `ap2`. One question: does the site transact? A "no" excludes all five from scoring — it does not fail them. |
 | 3 | **Static manifests** | llms.txt, sitemap, robots.txt, JSON-LD, `.well-known` files, trust-anchor pages. Pure additions; this is the group a blanket delegation can cover. |
 | 4 | **Business inputs** | the values below, which no amount of reading the repo will tell you |
