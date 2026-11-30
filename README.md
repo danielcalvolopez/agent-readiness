@@ -11,7 +11,7 @@ network service beyond the two public scanners and Ora's check catalogue.
 
 They cover `llms.txt`, `AGENTS.md`, robots.txt AI-crawler rules, Content-Signal,
 sitemaps, JSON-LD and Organization schema, trust-anchor pages, markdown content
-negotiation, agent-friendly 404s, RFC 9457 `problem+json` errors, OpenAPI
+negotiation, Search for Agents (`/.well-known/search`), agent-friendly 404s, RFC 9457 `problem+json` errors, OpenAPI
 discoverability and `.well-known` manifests.
 
 ## Install
