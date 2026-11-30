@@ -56,6 +56,7 @@ recorded failure of this file, not of the agent reading it.
 | `robots-txt` | §3 |
 | `robotsTxt` | §3 |
 | `robotsTxtAiRules` | §3 |
+| `searchForAgents` | §20 |
 | `sitemap` | §4 |
 | `webMcp` | §16 |
 
@@ -980,6 +981,7 @@ earlier infrastructure):**
    split. Lowest risk, clears the most checks fastest.
 2. **Markdown content negotiation** (§9): adds a proxy that touches every
    page response — needs the site config and test harness from §0 first.
+   Search for Agents (§20) follows here, because it reuses §9's markdown corpus.
 3. **API problem+json** (§10) — **deliberately last**: the most
    behavior-sensitive change, since UI consumers (contact forms, chat
    widgets) must change in the same commit as the routes they call. Confirm
@@ -1034,3 +1036,78 @@ the gap explicitly recorded rather than blocking on them):**
   `#errors` anchor, and the contact-route 405).
 
 source: evidence/reference-branch-recipes.md:584-609
+
+---
+
+## 20. `searchForAgents` — `/.well-known/search` route handler + `agent:*` meta
+
+The contract is in check-contracts.md. The stack-neutral pitfalls are in
+playbook-generic.md §19, so read that first. The check is informational: it
+does not move isitagentready's `level`.
+
+**(a)** Search over the same corpus §9 serves as markdown:
+
+```ts
+// src/app/.well-known/search/route.ts
+import { absoluteUrl } from "@/config/site"
+import { NEGOTIATED_PATHS, getPageMarkdown } from "@/utils/pageMarkdown"  // wherever §9 put them
+
+const MD = { "content-type": "text/markdown; charset=utf-8" }
+
+export async function GET(request: Request) {
+  const q = new URL(request.url).searchParams.get("q")?.trim().slice(0, 200) ?? ""
+  if (!q) return new Response("Missing `q`. Usage: /.well-known/search?q={query}\n", { status: 400, headers: MD })
+
+  const terms = q.toLowerCase().split(/\W+/).filter(Boolean)
+  // ponytail: naive term-frequency over every negotiated page. Swap in Pagefind/FTS once the corpus outgrows one request.
+  const hits = (await Promise.all([...NEGOTIATED_PATHS].map(async path => {
+    const md = (await getPageMarkdown(path === "/" ? "home" : path.slice(1))) ?? ""
+    const text = md.toLowerCase()
+    const score = terms.reduce((n, t) => n + text.split(t).length - 1, 0)
+    return { path, md, score }
+  }))).filter(h => h.score > 0).sort((a, b) => b.score - a.score).slice(0, 5)
+
+  const top = hits[0]?.score ?? 1
+  const safeQ = q.replace(/[\r\n#"]/g, " ")
+  const body = [`# Search results for: "${safeQ}"`, "",
+    ...hits.map(h => `## ${absoluteUrl(h.path)} (score: ${(h.score / top).toFixed(3)})\n\n${h.md.slice(0, 1500)}\n\n---\n`),
+    hits.length ? "" : "No results.\n"].join("\n")
+  return new Response(body, { headers: MD })
+}
+```
+Route handlers cannot export a `QUERY` method, so the route sends no
+`Accept-Query` header. The scanner passes without it.
+
+**(b)** Advertise it from the root layout's metadata. `other` renders
+`<meta name=… content=…>`:
+
+```ts
+// src/app/layout.tsx (merge into the existing metadata export)
+export const metadata: Metadata = {
+  other: {
+    "agent:instructions": "Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.",
+    "agent:endpoint": absoluteUrl("/.well-known/search") + "?q={query}",
+    "agent:method": "GET",
+    "agent:documentation": "https://developers.cloudflare.com/ai-search/how-to/search-for-agents/",
+  },
+}
+```
+Keep those four values in one constant in `@/config/site`, and prepend them
+to every §9 markdown response as front-matter:
+`---\nagent:\n  instructions: "…"\n  endpoint: "…"\n  method: "GET"\n  documentation: "…"\n---\n`.
+
+**Pitfalls:**
+- Do not concatenate `"?q={query}"` through `new URL()`, because it
+  percent-encodes the braces. The placeholder must stay literal `{query}`.
+- `proxy.ts` (§9) must not touch this path. Its matcher excludes dotted
+  segments only by `.*\\..*`, and `.well-known` matches that, so the route is
+  safe. Re-check if you change the matcher.
+- Prepending front-matter changes every §9 markdown body. Update §9's
+  markdown/HTML parity tests in the same commit.
+- Test the handler directly: empty `q` gives 400, a known word gives 200 with the
+  heading first, and a `q` containing `\n# x` gives no injected heading.
+
+**Verification:** the generic §19 curl block against `pnpm build && pnpm start`,
+then re-scan for `checks.contentAccessibility.searchForAgents.status == "pass"`.
+
+source: isitagentready.com/.well-known/agent-skills/search-for-agents/SKILL.md (2026-11-30); developers.cloudflare.com/ai-search/how-to/search-for-agents/

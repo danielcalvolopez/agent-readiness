@@ -67,6 +67,7 @@ recorded failure of this file, not of the agent reading it.
 | `robots-txt` | §1 |
 | `robotsTxt` | §1 |
 | `robotsTxtAiRules` | §1 |
+| `searchForAgents` | §19 |
 | `sitemap` | §3 |
 | `trust-anchors` | §9 |
 | `webMcp` | §7 |
@@ -835,3 +836,67 @@ source: references/check-contracts.md:270-329,364-372,421-431,466-508,636-662
   re-scan semantics).
 
 source: references/check-contracts.md:1-58; specs/001-agent-remediation-skill/evidence/reference-branch-recipes.md:584-609
+
+---
+
+## 19. Server behaviors: `searchForAgents` (site search at `/.well-known/search`)
+
+**Checks:** `searchForAgents`. Informational on isitagentready: it can show
+`fail` but does not move `level` (check-contracts.md).
+
+**What any stack must serve:**
+1. `GET /.well-known/search?q=<urlencoded>` → `200`,
+   `Content-Type: text/markdown; charset=utf-8`, body starting with
+   `# Search results for: "<q>"`, then one `## <title or path> (score: <0.000>)`
+   section per hit, with an excerpt and the absolute page URL, separated by `---`.
+   Return extracted page content. Do not generate an answer.
+2. A missing or empty `q` returns `400` with a short markdown or plain-text body.
+   An index that is not ready returns `503` + `Retry-After`. Never return the
+   HTML shell or a soft-404 page.
+3. Advertise it in every HTML page's `<head>`:
+   ```html
+   <meta name="agent:instructions" content="Use this search API to find relevant content across this site with keywords or natural-language queries, instead of crawling individual pages. Results are returned in Markdown.">
+   <meta name="agent:endpoint" content="https://$HOST/.well-known/search?q={query}">
+   <meta name="agent:method" content="GET">
+   <meta name="agent:documentation" content="https://developers.cloudflare.com/ai-search/how-to/search-for-agents/">
+   ```
+   `{query}` stays literal. If §11 markdown variants exist, prepend the same
+   four keys as an `agent:` YAML front-matter block to each markdown response.
+4. Optional: the `QUERY` method (RFC 10008), where the body is UTF-8 text or
+   `{"q": "…"}` JSON. **Send `Accept-Query: text/plain, application/json` only
+   if `QUERY` really works.** The header is a capability claim, and the scanner
+   passes on the content type and heading without it.
+
+**Adaptation:** if the site sits on Cloudflare, turning on the zone's Search
+for Agents setting provides the endpoint, the meta tags and the front-matter.
+Cloudflare injects the meta tags only for visitor traffic, so the scanner may
+report only the markdown advertisement. That is a product and billing
+decision, so ask the user before choosing it. Otherwise, build the index from
+the same content source as `llms-full.txt` and the §11 markdown variants.
+Naive term-frequency ranking over that corpus is enough for a small site. If a
+search backend already exists (Algolia, Pagefind, Postgres FTS, the CMS's own
+search), call it. Do not add a new search dependency without approval. On a
+purely static host with no request handling, this check is an accepted gap.
+
+**Pitfalls:**
+- The index publishes whatever it contains. Index only public, published
+  pages, never drafts, gated content or anything `noindex`. This is the same
+  secret-hygiene read as `llms.txt` (SKILL.md, "Secrets outrank the score").
+- Build absolute result URLs with the shared helper, on the canonical host (§8).
+- A framework catch-all that answers `/.well-known/*` with the HTML app shell
+  and `200` is the usual failure. Confirm the route really wins.
+- Bot-protection rules (§1) that challenge `/.well-known/search` make it fail
+  for agents even though it works in a browser.
+- Escape the echoed query in the heading. Strip newlines and `#`, so a crafted
+  `q` cannot inject markdown structure.
+
+**Verification:**
+```bash
+curl -si -H "Accept: text/markdown" "https://$HOST/.well-known/search?q=about" | head -20   # 200 text/markdown, '# Search results for: "about"'
+curl -s -o /dev/null -w "%{http_code}\n" "https://$HOST/.well-known/search"                 # 400, not 200 HTML
+curl -s https://$HOST/ | grep -o '<meta name="agent:[a-z]*"[^>]*>'                          # four tags
+curl -s -H "Accept: text/markdown" https://$HOST/ | sed -n '1,8p'                           # agent: front-matter (if §11 shipped)
+```
+Then re-scan and confirm `checks.contentAccessibility.searchForAgents.status == "pass"`.
+
+source: isitagentready.com/.well-known/agent-skills/search-for-agents/SKILL.md (2026-11-30); developers.cloudflare.com/ai-search/how-to/search-for-agents/; live scans of developers.cloudflare.com and example.com, 2026-11-30

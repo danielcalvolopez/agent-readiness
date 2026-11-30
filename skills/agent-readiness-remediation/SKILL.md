@@ -7,7 +7,8 @@ description: >
   fix it" / "ok, go ahead" / "apply those" straight after an agent-readiness
   audit. Also use when adding or repairing llms.txt, AGENTS.md, robots.txt
   AI-crawler rules, Content-Signal, sitemap, JSON-LD or trust-anchor pages,
-  markdown content negotiation, agent-friendly 404s, RFC 9457 problem+json
+  markdown content negotiation, Search for Agents (/.well-known/search),
+  agent-friendly 404s, RFC 9457 problem+json
   errors, OpenAPI discoverability, or .well-known agent manifests, with the
   intent to ship them. Requires a baseline from agent-readiness-audit first;
   this skill WRITES code. For assessing only — "audit my site", "how
@@ -301,8 +302,9 @@ commands and the measured host-drift data.
 
 1. **Find the preview host yourself** — from the commit SHA via the platform's
    deployment status, the branch alias, the platform CLI, or by deploying the
-   working tree (`npx vercel@latest deploy --yes`), which needs no commit,
-   push or branch and works in edit-only mode.
+   working tree (`npx vercel@latest deploy --yes`, Vercel targets only), which
+   needs no commit, push or branch and works in edit-only mode. Other hosts:
+   see the preview-gate file's non-Vercel note.
 2. **Confirm it answers `200` unauthenticated.** Anything else is
    `gate-unavailable`; lifting deployment protection is the user's call.
 3. **Scan the per-commit URL**, not the branch alias, so the scanner's per-host
