@@ -9,10 +9,25 @@ network service beyond the two public scanners and Ora's check catalogue.
 | **agent-readiness-audit** | Scans a site, produces an evidence-backed report and a baseline artifact. Never edits the target. |
 | **agent-readiness-remediation** | Takes that baseline to an agreed target score, one check ID at a time, with evidence for every claim. Writes code. |
 
-They cover `llms.txt`, `AGENTS.md`, robots.txt AI-crawler rules, Content-Signal,
-sitemaps, JSON-LD and Organization schema, trust-anchor pages, markdown content
-negotiation, Search for Agents (`/.well-known/search`), agent-friendly 404s, RFC 9457 `problem+json` errors, OpenAPI
-discoverability and `.well-known` manifests.
+They cover:
+
+- **Content and crawling:** server-rendered content, canonicals, sitemaps,
+  `llms.txt` (v2.1), `AGENTS.md`, markdown content negotiation, agent-friendly
+  404s, JSON-LD and Organization schema, trust-anchor pages.
+- **Crawler policy:** robots.txt AI-crawler rules, Content-Signal, and the
+  `__usage_ai-training` opt-out group. Each is asked as a policy decision,
+  never defaulted.
+- **Agent discovery:** MCP server cards, A2A agent cards, ARD and AI Catalog
+  manifests (`ard.json`, `ai-catalog.json`), agent-skills indexes, RFC 9727 API
+  catalogs, Search for Agents (`/.well-known/search`), OAuth metadata.
+- **APIs:** OpenAPI discoverability and RFC 9457 `problem+json` errors.
+- **Agentic commerce:** UCP, ACP, x402 and MPP. Only on sites that actually
+  sell; never built just to clear a check.
+
+Specs and scanner behaviour were last re-verified against primary sources on
+2026-11-30. This field moves monthly, so see
+[Releases](https://github.com/danielcalvolopez/agent-readiness/releases) for
+what changed and when.
 
 ## Install
 
@@ -24,6 +39,24 @@ discoverability and `.well-known` manifests.
 Or copy `skills/agent-readiness-audit` and `skills/agent-readiness-remediation`
 into `~/.claude/skills/` (or `~/.agents/skills/` for cross-runtime use). They are
 plain directories with no build step.
+
+### Update
+
+Installs are pinned to the `version` in `.claude-plugin/plugin.json`, and
+auto-update is off by default for third-party marketplaces, so new releases
+don't arrive on their own. From a shell:
+
+```
+claude plugin marketplace update agent-readiness
+claude plugin update agent-readiness@agent-readiness
+```
+
+Or in a session: `/plugin marketplace update agent-readiness`, then `/plugin` →
+**Installed** → `agent-readiness` → **Update now**. Updates load in the next
+session, or straight away after `/reload-plugins`.
+
+To stop doing this by hand: `/plugin` → **Marketplaces** → `agent-readiness` →
+turn on auto-update.
 
 ## Use
 
@@ -40,6 +73,27 @@ Then, with that baseline in hand:
 now fix it
 ```
 
+## Scanners
+
+Two public scanners grade every run, and they are never merged into one number:
+
+- **[is-agentic](https://is-agentic.com)** (Vercel, scored by Ora): 0–100 from an
+  80-point essential pool, a 20-point recommended pool and up to 5 bonus points.
+  It scores only a subset of Ora's
+  [138-check catalog](https://ora.ai/api/checks): 14–17 checks on the sites
+  measured so far. The audit forces a fresh scan
+  every run and refuses stored reports, which can be weeks old.
+- **[isitagentready](https://isitagentready.com)** (Cloudflare): a level from 0
+  to 5, on a published ladder.
+
+Ora's own rules cap its score at 59 when any of `content-no-js`,
+`bot-detection` or `agent-crawler-reachability` fails, so those three come first
+in every plan. Whether is-agentic's 0–100 applies the same cap is not yet
+confirmed.
+
+Lighthouse's Agentic Browsing category is an optional third grader. It needs a
+local Chrome 150+, and it is the only one that tests WebMCP at runtime.
+
 ## Stack support
 
 The audit works on a live URL. It never reads or edits the codebase, so the
@@ -52,8 +106,8 @@ to serve and how to do that on a static host, CDN rule or server. The preview
 gate can discover and deploy previews on Vercel. On other hosts it uses an
 existing preview URL if it finds one, otherwise it is skipped.
 
-All measured runs so far were on Next.js sites hosted on Vercel. The generic
-playbook has not yet been tested end to end on another stack.
+All measured remediation runs so far were on Next.js sites hosted on Vercel.
+The generic playbook has not yet been tested end to end on another stack.
 
 ## How remediation works
 
