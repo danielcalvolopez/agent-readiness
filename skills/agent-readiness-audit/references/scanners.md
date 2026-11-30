@@ -122,10 +122,13 @@ Ora's four layers (weights): Discovery 20, Access 30, Usability 40, Payments 10.
 Catalog counts 2026-11-30: discovery 14, access 40, usability 79, payments 5 = 138.
 `emerging` checks are excluded from numerator and denominator.
 
-**Score gate:** if `agent-crawler-reachability`, `bot-detection` or
-`content-no-js` fails, the score is capped at **59** (rules v3, published
-2026-11-10): a gated site stays a C at best, whatever else passes. Say so in the
-report whenever one of the three fails.
+**Score gate (Ora's score):** if `agent-crawler-reachability`, `bot-detection` or
+`content-no-js` fails, Ora's score is capped at **59** (Ora rules v3, published
+2026-11-10): a gated site stays a C at best on Ora, whatever else passes. Whether
+is-agentic's 80/20/+5 score applies the same cap is **unconfirmed** — no scan yet
+has had one of the three fail outright (example.com scored 54 with `content-no-js`
+only partial). Say so in the report whenever one of the three fails, and attribute
+the cap to Ora.
 
 Grades: A+ 95–100, A 86–94, B 70–85, C 48–69, D 28–47, F 0–27. The published bands are
 integers with gaps between them; the API returns fractional scores. Round half-up to
