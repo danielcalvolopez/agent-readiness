@@ -112,7 +112,7 @@ meaningful, and the scoring models. The three things that bite if you skip it:
 not:
 
 ```bash
-curl -s https://ora.ai/api/checks    # 200, no key. 125 checks as of 2026-09-04
+curl -s https://ora.ai/api/checks    # 200, no key. 138 checks as of 2026-11-30
 ```
 
 Store the raw body in the baseline artifact's `ora_catalog` (step 5a) and diff
@@ -189,8 +189,13 @@ and your probe for the diagnosis, and say so in the report.
 
 Also worth running, since they catch things HTTP probing cannot:
 
-- Chrome 150+ Lighthouse **Agentic Browsing** category — WebMCP tools, accessibility
-  tree integrity, CLS, llms.txt.
+- Lighthouse **Agentic Browsing** category (default config since 13.3.0; 13.6.0
+  as of 2026-11-30): agent accessibility tree, WebMCP tools/forms/schemas, CLS,
+  llms.txt and ARD schema. Runs headless when a local Chrome 150+ exists:
+  `npx lighthouse <url> --only-categories=agentic-browsing --output=json --chrome-flags="--headless"`.
+  Report it as a pass fraction of its own, never merged into either scanner's
+  score. The WebMCP audits need the site's WebMCP origin-trial token. No
+  Chrome 150+ available → say "not run", not "passed".
 - `https://validator.schema.org/` for JSON-LD.
 - `https://acceptmarkdown.com` "Test a URL" for negotiation from a third-party edge.
 
@@ -325,10 +330,13 @@ perfectly and break every agent that arrives:
 
 ## Fix ordering
 
-1. `content-no-js` — everything downstream reads the rendered HTML.
+1. **Score gate** — `content-no-js`, then `bot-detection` /
+   `agent-crawler-reachability` (CDN/WAF bot walls, robots.txt blocks on
+   ChatGPT-User, OAI-SearchBot, Claude-User, PerplexityBot). Any one failing
+   caps the score at 59, whatever else passes.
 2. `agent-friendly-404` — stops agents believing in phantom URLs.
 3. `canonical-correctness` — a wrong canonical actively de-indexes the pages agents need.
-4. `robots-txt` / `ai-crawler-access` / CDN bot rules — stop blocking.
+4. `robots-txt` / `ai-crawler-access` — the rest of the crawler rules.
 5. `sitemap`, `llms.txt`, `agent-instruction`, `json-ld`, `metadata-completeness` —
    pure additions, same-day, no behaviour risk.
 6. `markdown-negotiation-vary` — middleware; test on staging, watch the `Vary` append.
@@ -384,6 +392,8 @@ CI. Exit `0` reachable, `2` unreachable.
 - <https://ora.ai/api/checks> — the published check catalog (step 2a)
 - <https://isitagentready.com> — second scanner (step 2b)
 - <https://developer.chrome.com/docs/lighthouse/agentic-browsing/scoring> — the only
-  grader that tests WebMCP at runtime. Deliberately **not** a measured scanner here:
-  it needs a browser, which would make this skill unrunnable headless. Run it by hand
-  when WebMCP is in scope (step 4).
+  grader that tests WebMCP at runtime. Optional third grader (step 4), not one of the
+  two scored scanners: it needs a local Chrome 150+, which not every environment has.
+  The audit list lives in Lighthouse's
+  [`default-config.js`](https://github.com/GoogleChrome/lighthouse/blob/main/core/config/default-config.js),
+  which runs ahead of the docs page (it has `ard-schema`; the page does not).

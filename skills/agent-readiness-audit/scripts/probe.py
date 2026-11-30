@@ -5,7 +5,7 @@
 
 Stdlib only, no install. Exit 2 if the target is unreachable (a blocked
 sandbox is not a bad website -- never report one as the other).
-Evidence date 2026-09-04.
+Evidence date 2026-11-30.
 """
 import json, re, ssl, sys, urllib.request as U, urllib.error as E
 UA = {"User-Agent": "agent-readiness-probe (+read-only audit)"}
@@ -94,13 +94,46 @@ for path in paths:
 
 out["files"] = {}
 for p in ["/robots.txt", "/llms.txt", "/llms-full.txt", "/sitemap.xml", "/openapi.json",
-          "/openapi.yaml", "/.well-known/mcp/server-card.json", "/.well-known/ai-catalog.json",
-          "/.well-known/api-catalog", "/server.json", "/agent-instructions.md",
-          "/AGENTS.md", "/agents.md", "/pricing.md", "/.well-known/security.txt"]:
+          "/openapi.yaml", "/.well-known/ard.json", "/.well-known/ai-catalog.json",
+          "/.well-known/mcp/server-card.json",  # legacy path; isitagentready still reads it
+          "/.well-known/api-catalog", "/.well-known/agent-card.json",
+          "/.well-known/agent-skills/index.json", "/.well-known/oauth-protected-resource",
+          "/.well-known/oauth-authorization-server", "/auth.md", "/.well-known/ucp",
+          "/.well-known/acp.json", "/.well-known/poppy.json", "/server.json",
+          "/agent-instructions.md", "/AGENTS.md", "/agents.md", "/pricing.md",
+          "/.well-known/security.txt"]:
     s, h, b = get(base + p)
     is_shell = "text/html" in h.get("content-type", "") or b[:64].lstrip().lower().startswith(b"<!doctype html")
     out["files"][p] = {"status": s, "bytes": len(b), "content_type": h.get("content-type", ""),
                        "app_shell": is_shell, "head": b[:300].decode("utf-8", "replace") if not is_shell else ""}
+
+# SEP-2127: MCP server cards are discovered through ai-catalog.json entries,
+# not a fixed path. Follow them; inline `data` cards need no fetch.
+def mcp_cards(catalog_body):
+    try:
+        entries = json.loads(catalog_body).get("entries") or []
+    except (ValueError, AttributeError):
+        return []
+    cards = []
+    for e in entries:
+        if not isinstance(e, dict) or e.get("type") != "application/mcp-server-card+json":
+            continue
+        if "data" in e:
+            cards.append({"url": None, "inline": True, "status": None})
+        elif isinstance(e.get("url"), str):
+            u = e["url"] if e["url"].startswith("http") else base + "/" + e["url"].lstrip("/")
+            cards.append({"url": u, "inline": False, "status": get(u)[0]})
+    return cards
+
+out["mcp_server_cards"] = mcp_cards(get(base + "/.well-known/ai-catalog.json")[2]) \
+    if out["files"]["/.well-known/ai-catalog.json"]["status"] == 200 else []
+
+# Which tokens robots.txt names. `__usage_ai-training` is its own group;
+# `User-agent: *` does not cover it.
+rst, _, rbody = get(base + "/robots.txt")
+uas = re.findall(r"(?im)^\s*user-agent\s*:\s*(\S+)", rbody.decode("utf-8", "replace")) if rst == 200 else []
+out["robots_user_agents"] = sorted(set(uas), key=str.lower)
+out["robots_training_signal_group"] = any(u.lower() == "__usage_ai-training" for u in uas)
 
 out["reachable"] = st != 0
 print(json.dumps(out, indent=2))

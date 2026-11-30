@@ -8,3 +8,6 @@ node_modules/
 # Run outputs — baselines, reports and plans are per-target, not part of the skill
 agent-readiness-baseline-*.json
 *-remediation-report-*.md
+
+reports/
+research_notes/
