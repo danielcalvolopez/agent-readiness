@@ -107,13 +107,21 @@ denominator; and a **score gate** caps the whole score at **59** when any of
 `agent-crawler-reachability`, `bot-detection` or `content-no-js` fails. No
 amount of other work lifts a gated site above 59. Fix those three first.
 
-**IDs this file uses that the 2026-11-30 catalog does not contain:**
-`canonical-correctness`, `robots-txt`, `ai-crawler-access`, `llms-txt`,
-`ai-catalog`, `content-efficiency`, `https-and-transport`, `bot-protection`.
-Likely successors: `llms-txt-exists`, `ard-catalog` / `ai-catalog-published`,
-`bot-detection` / `agent-crawler-reachability`. is-agentic's `issues[].id`
-may still use the old names. **Confirm against a live is-agentic report before
-renaming any entry**, and until then match on both.
+**is-agentic scores a subset, and the old IDs are gone (verified 2026-11-30).**
+Forced fresh scans of example.com (54, 14 eligible checks), news.ycombinator.com
+(60, 16) and www.alkimi.org (100, 17) emitted only these IDs in `issues[]`, all
+present in the current Ora catalog: `content-no-js`, `agent-friendly-404`,
+`markdown-negotiation-vary`, `json-ld`, `org-schema-completeness`,
+`agent-instruction`, `sitemap`, `metadata-completeness`, `trust-anchors`,
+`brand-search-accuracy`. example.com serves no robots.txt, no llms.txt and no
+canonical, yet no `robots-txt`, `llms-txt`, `llms-txt-exists` or
+`canonical-correctness` issue appeared; the missing canonical surfaced only
+inside `metadata-completeness`. So the entries below marked **not emitted**
+(`canonical-correctness`, `robots-txt`, `ai-crawler-access`, `llms-txt`,
+`ai-catalog`, `content-efficiency`, `https-and-transport`, `bot-protection`) are
+not is-agentic checks today. Keep them as this skill's own diagnostics: they
+still describe real defects. But never report one as an is-agentic failure,
+and don't rename them to an Ora ID that is-agentic doesn't score either.
 
 Each check carries: `id`, `name`, `description`, `layer`, `maxScore`, `bonus`,
 `applicability`, `appliesTo`, `tier`, `maturity`, `draft`, `beta`, `specUrl`,
@@ -215,7 +223,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - source: agent-readiness-audit/SKILL.md:L75,205-206,268-272,345-364 (via evidence/audit-skill-alignment.md:16); evidence/scanner-docs.md:65-67,160-167
 
 ### canonical-correctness
-- **scanner:** is-agentic
+- **scanner:** is-agentic — **not emitted as of 2026-11-30** (see "The Ora catalog"); kept as a diagnostic
 - **tier:** essential (audit skill)
 - **weight:** runtime data — not independently observed in live evidence
 - **status:** `vendor-convention` — rel=canonical, long-standing web convention
@@ -261,7 +269,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - source: agent-readiness-audit/SKILL.md:L64,422-424 (via evidence/audit-skill-alignment.md:20); evidence/reference-branch-recipes.md:133-161
 
 ### llms-txt
-- **scanner:** is-agentic
+- **scanner:** is-agentic — **not emitted as of 2026-11-30** (see "The Ora catalog"); kept as a diagnostic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
 - **status:** `vendor-convention` — llmstxt.org v2.1 (2026-11) — Answer.AI, self-described as open for community input. `llms-full.txt` is an ecosystem convention, not part of the spec
@@ -284,7 +292,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - source: evidence/scanner-docs.md:75,163-167; agent-readiness-audit/SKILL.md:L66,419-421 (via evidence/audit-skill-alignment.md:22); evidence/reference-branch-recipes.md:164-200
 
 ### robots-txt
-- **scanner:** is-agentic
+- **scanner:** is-agentic — **not emitted as of 2026-11-30** (see "The Ora catalog"); kept as a diagnostic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
 - **status:** **`rfc`** — RFC 9309 Robots Exclusion Protocol
@@ -296,7 +304,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - source: agent-readiness-audit/SKILL.md:L64,262-266,422 (via evidence/audit-skill-alignment.md:23); evidence/reference-branch-recipes.md:102-129
 
 ### ai-crawler-access
-- **scanner:** is-agentic
+- **scanner:** is-agentic — **not emitted as of 2026-11-30** (see "The Ora catalog"); kept as a diagnostic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
 - **status:** **`rfc`** — RFC 9309 (the syntax); the AI-crawler UA list itself is vendor convention
@@ -410,7 +418,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - source: ora.ai/api/checks 2026-11-30 (`mcp-server`, `mcp-server-card`); SEP-2127 (modelcontextprotocol/modelcontextprotocol `seps/2127-mcp-server-cards.md`, fetched 2026-11-30); earlier: agent-readiness-audit/SKILL.md:L237,443-445 (via evidence/audit-skill-alignment.md:33); evidence/reference-branch-recipes.md:533-547
 
 ### ai-catalog
-- **scanner:** is-agentic
+- **scanner:** is-agentic — **not emitted as of 2026-11-30** (see "The Ora catalog"); kept as a diagnostic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
 - **status:** `vendor-convention` (ARD) / `consortium-spec` (AI Catalog) — two specs now, two paths. ARD v0.91 (ards-project): `/.well-known/ard.json` plus `rel="ard"` (HTML `<link>` or HTTP `Link`). AI Catalog v0.9 RC (Agent-Card, Linux Foundation): `/.well-known/ai-catalog.json`, which ARD now calls its *predecessor*
@@ -434,7 +442,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - source: evidence/scanner-docs.md:70,165; agent-readiness-audit/SKILL.md:L167-168,443-448 (via evidence/audit-skill-alignment.md:35); evidence/reference-branch-recipes.md:594-598
 
 ### content-efficiency
-- **scanner:** is-agentic
+- **scanner:** is-agentic — **not emitted as of 2026-11-30** (see "The Ora catalog"); kept as a diagnostic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
 - **status:** `scanner-opinion` — the 5% text-to-bytes ratio is Ora’s own threshold
@@ -467,7 +475,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - source: evidence/scanner-docs.md:76; agent-readiness-audit/SKILL.md:L456,459-461 (via evidence/audit-skill-alignment.md:38); evidence/reference-branch-recipes.md:594-598
 
 ### https-and-transport
-- **scanner:** is-agentic
+- **scanner:** is-agentic — **not emitted as of 2026-11-30** (see "The Ora catalog"); kept as a diagnostic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
 - **status:** **`rfc`** — TLS / HSTS RFCs
@@ -478,7 +486,7 @@ refer to the original, locally-uninstalled `SKILL.md`, not to itself).
 - source: agent-readiness-audit/SKILL.md:L78 (via evidence/audit-skill-alignment.md:39)
 
 ### bot-protection
-- **scanner:** is-agentic
+- **scanner:** is-agentic — **not emitted as of 2026-11-30** (see "The Ora catalog"); kept as a diagnostic
 - **tier:** not stated — runtime data
 - **weight:** runtime data
 - **status:** `scanner-opinion` — Ora’s judgement about CDN behaviour
@@ -825,7 +833,7 @@ not invent one. (source: evidence/scanner-docs.md:195-200)
 - **tier / weight:** none
 - **status:** `consortium-spec` — UCP (Google-led governing council); the spec defines `/.well-known/ucp`
 - **observes:** `/.well-known/ucp`
-- **pass:** scanner text: "exists with protocol_version and services". The ucp.dev spec's fields are `ucp.version` (dated, e.g. `2026-08-25`), `ucp.services`, `ucp.payment_handlers`, plus top-level `keys[]`; Ora's `ucp-support` follows the spec. Build to ucp.dev; how isitagentready scores a spec-correct profile is NOT VERIFIED
+- **pass:** scanner text: "exists with protocol_version and services". The ucp.dev spec's fields are `ucp.version` (dated, e.g. `2026-08-25`), `ucp.services`, `ucp.payment_handlers`, plus top-level `keys[]`; Ora's `ucp-support` follows the spec. Build to ucp.dev. **Verified 2026-11-30:** spec-shaped Shopify profiles (www.allbirds.com, www.glossier.com: `ucp.version` `2026-08-25`, nested `services` / `payment_handlers`, no `protocol_version` or `endpoints`) pass, with details `{hasVersion: true, hasServices: false, hasCapabilities: false}`. The scanner reads the nested version but looks for top-level `services`/`capabilities`, so a dated `ucp.version` alone passes it
 - **evidence_cmd:** `curl -s https://$HOST/.well-known/ucp | jq '{v: .ucp.version, services: (.ucp.services|keys?), handlers: (.ucp.payment_handlers|length?)}'`
 - **playbooks:** none — accepted-gap by design
 - source: isitagentready.com/llms-full.txt (fetched 2026-11-30); ucp.dev/specification/overview; ora.ai/api/checks 2026-11-30 (`ucp-support`)

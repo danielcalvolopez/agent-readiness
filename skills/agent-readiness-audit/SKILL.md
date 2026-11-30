@@ -171,9 +171,9 @@ and your probe for the diagnosis, and say so in the report.
 
 **Known divergences — expect these, don't treat them as bugs:**
 
-- **`robots-txt` / `ai-crawler-access`.** Is Agentic does not appear to penalise a
-  *missing* robots.txt — nothing blocked reads as nothing wrong. The local scanner
-  fails it. Both are defensible; the operational advice (publish one) holds either
+- **`robots-txt` / `ai-crawler-access`.** Is Agentic does not emit these at all
+  any more (verified 2026-11-30 against example.com, which has no robots.txt):
+  nothing blocked reads as nothing wrong. The local probe flags it. Both are defensible; the operational advice (publish one) holds either
   way. Report the absence as a finding, not as a score discrepancy.
 - **`content-no-js`.** A partial result means one of two very different things.
   Check whether an `<h1>` and some prose are present in raw HTML: if yes, the page
