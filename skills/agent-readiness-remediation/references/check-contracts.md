@@ -103,9 +103,11 @@ usability 62, accessibility 41, discovery 16, payments 6.)
 
 **The rules file states the formula** (published 2026-11-10): not-applicable
 checks leave the denominator; `emerging` checks leave **both** numerator and
-denominator; and a **score gate** caps the whole score at **59** when any of
+denominator; and a **score gate** caps Ora's score at **59** when any of
 `agent-crawler-reachability`, `bot-detection` or `content-no-js` fails. No
-amount of other work lifts a gated site above 59. Fix those three first.
+amount of other work lifts a gated site above 59 on Ora. is-agentic scores on
+its own 80/20/+5 system, and whether it applies this cap is unconfirmed: no
+scan yet has had one of the three fail outright. Fix those three first either way.
 
 **is-agentic scores a subset, and the old IDs are gone (verified 2026-11-30).**
 Forced fresh scans of example.com (54, 14 eligible checks), news.ycombinator.com

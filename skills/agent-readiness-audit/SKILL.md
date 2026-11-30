@@ -333,7 +333,8 @@ perfectly and break every agent that arrives:
 1. **Score gate** — `content-no-js`, then `bot-detection` /
    `agent-crawler-reachability` (CDN/WAF bot walls, robots.txt blocks on
    ChatGPT-User, OAI-SearchBot, Claude-User, PerplexityBot). Any one failing
-   caps the score at 59, whatever else passes.
+   caps Ora's score at 59, whatever else passes (unconfirmed for is-agentic's
+   score — see `references/scanners.md`).
 2. `agent-friendly-404` — stops agents believing in phantom URLs.
 3. `canonical-correctness` — a wrong canonical actively de-indexes the pages agents need.
 4. `robots-txt` / `ai-crawler-access` — the rest of the crawler rules.
